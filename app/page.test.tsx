@@ -1,3 +1,5 @@
+import { existsSync, statSync } from "node:fs";
+import { join } from "node:path";
 import {
   fireEvent,
   render,
@@ -227,6 +229,62 @@ describe("/ production Portfolio route & CSV content tables (Seam 3)", () => {
       );
       expect(href).not.toMatch(/^https?:\/\/(www\.)?github\.com\/[^/]+\/?$/i);
     }
+  });
+
+  test("raises primary Navbar inline links and mobile/tablet menu toggle breakpoint to lg, toggles dropdown with Escape and link click, and keeps public/certifications free of aptisC1.pdf", () => {
+    render(<Home />);
+
+    const nav = screen.getByRole("navigation", {
+      name: /Navegación principal/i,
+    });
+    const scopedNav = within(nav);
+
+    const inlineList = nav.querySelector("ul");
+    expect(inlineList).not.toBeNull();
+    const inlineClasses = inlineList!.className.split(/\s+/);
+    expect(inlineClasses).toContain("hidden");
+    expect(inlineClasses).toContain("lg:flex");
+    expect(inlineClasses).not.toContain("md:flex");
+
+    const menuButton = scopedNav.getByRole("button", { name: "Abrir menú" });
+    const buttonClasses = menuButton.className.split(/\s+/);
+    expect(buttonClasses).toContain("lg:hidden");
+    expect(buttonClasses).not.toContain("md:hidden");
+    expect(menuButton.getAttribute("aria-expanded")).toBe("false");
+
+    const menuId = menuButton.getAttribute("aria-controls");
+    expect(menuId).toBeTruthy();
+    expect(document.getElementById(menuId!)).toBeNull();
+
+    fireEvent.click(menuButton);
+    expect(menuButton.getAttribute("aria-expanded")).toBe("true");
+    expect(menuButton.getAttribute("aria-label")).toBe("Cerrar menú");
+
+    const dropdownPanel = document.getElementById(menuId!);
+    expect(dropdownPanel).not.toBeNull();
+    const panelClasses = dropdownPanel!.className.split(/\s+/);
+    expect(panelClasses).toContain("lg:hidden");
+    expect(panelClasses).not.toContain("md:hidden");
+
+    fireEvent.keyDown(document, { key: "Escape" });
+    expect(menuButton.getAttribute("aria-expanded")).toBe("false");
+    expect(document.getElementById(menuId!)).toBeNull();
+
+    fireEvent.click(menuButton);
+    const reopenedPanel = document.getElementById(menuId!);
+    expect(reopenedPanel).not.toBeNull();
+    fireEvent.click(
+      within(reopenedPanel!).getByRole("link", { name: "Proyectos" }),
+    );
+    expect(menuButton.getAttribute("aria-expanded")).toBe("false");
+    expect(document.getElementById(menuId!)).toBeNull();
+
+    expect(existsSync(join(process.cwd(), "public", "aptisC1.pdf"))).toBe(
+      false,
+    );
+    const certificationsDir = join(process.cwd(), "public", "certifications");
+    expect(existsSync(certificationsDir)).toBe(true);
+    expect(statSync(certificationsDir).isDirectory()).toBe(true);
   });
 
   test("renders the Vukio opening hero with concentric 24px - 4px = 20px portrait frame, Spanish bio and technical interests, Córdoba, España metadata, secondary Ver CV (PDF · EN) link, and edge-faded Technologies marquee", () => {

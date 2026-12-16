@@ -88,7 +88,7 @@ export function Navbar({
         </a>
       )}
 
-      <ul className="hidden min-w-0 flex-1 items-center justify-center gap-1 md:flex">
+      <ul className="hidden min-w-0 flex-1 items-center justify-center gap-1 lg:flex">
         {items.map((item) => (
           <li key={item.href}>
             <a href={item.href} className={`${linkClassName} px-3 py-2`}>
@@ -119,7 +119,7 @@ export function Navbar({
             aria-controls={menuId}
             aria-label={open ? "Cerrar menú" : "Abrir menú"}
             onClick={() => setOpen((value) => !value)}
-            className="inline-flex size-9 shrink-0 items-center justify-center rounded-[10px] text-foreground transition-[background-color,transform] duration-150 ease-brand hover:bg-accent-soft active:scale-[0.97] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring-focus motion-reduce:transition-none motion-reduce:active:scale-100 md:hidden"
+            className="inline-flex size-9 shrink-0 items-center justify-center rounded-[10px] text-foreground transition-[background-color,transform] duration-150 ease-brand hover:bg-accent-soft active:scale-[0.97] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring-focus motion-reduce:transition-none motion-reduce:active:scale-100 lg:hidden"
           >
             <svg
               aria-hidden="true"
@@ -144,7 +144,7 @@ export function Navbar({
       {open ? (
         <div
           id={menuId}
-          className="absolute inset-x-0 top-full z-50 mt-2 rounded-[18px] border border-border-default bg-surface-2 p-2 shadow-[0_8px_24px_oklch(0_0_0/0.08)] dark:shadow-none md:hidden"
+          className="absolute inset-x-0 top-full z-50 mt-2 rounded-[18px] border border-border-default bg-surface-2 p-2 shadow-[0_8px_24px_oklch(0_0_0/0.08)] dark:shadow-none lg:hidden"
         >
           <ul className="flex flex-col gap-1">
             {items.map((item) => (
