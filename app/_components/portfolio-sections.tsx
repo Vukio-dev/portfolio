@@ -11,6 +11,7 @@ import { Button } from "@/components/ui/button";
 import { SectionHeader } from "@/components/ui/section-header";
 import type { Portfolio } from "@/domain/portfolio";
 import { ActivityCard } from "./activity-card";
+import { CertificationCard } from "./certification-card";
 import { HomelabArchitectureDiagram } from "./homelab-architecture-diagram";
 import { MilestoneCard } from "./milestone-card";
 import { ProjectCard } from "./project-card";
@@ -137,7 +138,8 @@ export function PortfolioSections({
   const activitiesDisclosure = useDisclosure();
   const trajectoryDisclosure = useDisclosure();
 
-  const { technologies, projects, activities, trajectory } = portfolio;
+  const { technologies, projects, activities, trajectory, certifications } =
+    portfolio;
   const technologyById = new Map(technologies.map((tech) => [tech.id, tech]));
   const milestoneById = new Map(
     trajectory.milestones.map((milestone) => [milestone.id, milestone]),
@@ -161,6 +163,10 @@ export function PortfolioSections({
   const visibleMilestones = trajectoryDisclosure.showAll
     ? trajectory.milestones
     : trajectory.milestones.filter((milestone) => milestone.featured);
+
+  const visibleCertifications = certifications.filter(
+    (certification) => certification.featured,
+  );
 
   const phaseFor = (
     featured: boolean,
@@ -300,6 +306,28 @@ export function PortfolioSections({
             onToggle={trajectoryDisclosure.toggle}
           />
         ) : null}
+      </section>
+
+      <section
+        id="certificaciones"
+        aria-labelledby="certificaciones-heading"
+        className="flex scroll-mt-36 flex-col gap-8 sm:scroll-mt-28"
+      >
+        <SectionHeader
+          eyebrow="04 · Certificaciones"
+          title="Certificaciones y acreditaciones"
+          headingId="certificaciones-heading"
+          description="Acreditaciones oficiales de idiomas, certificaciones técnicas y cursos reglados con diploma."
+        />
+
+        <div id="certificaciones-list" className="grid grid-cols-1 gap-5">
+          {visibleCertifications.map((certification) => (
+            <CertificationCard
+              key={certification.id}
+              certification={certification}
+            />
+          ))}
+        </div>
       </section>
     </>
   );

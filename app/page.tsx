@@ -11,6 +11,7 @@ const PORTFOLIO_NAV_ITEMS = [
   { label: "Proyectos", href: "#proyectos" },
   { label: "Actividades", href: "#actividades" },
   { label: "Trayectoria", href: "#trayectoria" },
+  { label: "Certificaciones", href: "#certificaciones" },
 ] as const;
 
 export default function Home() {

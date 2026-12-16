@@ -232,13 +232,17 @@ describe("/ production Portfolio route & CSV content tables (Seam 3)", () => {
       scopedNav.getByRole("link", { name: /vukio\.dev/i }).getAttribute("href"),
     ).toBe("/");
 
-    const sectionLinks = ["Proyectos", "Actividades", "Trayectoria"].map(
-      (label) => scopedNav.getByRole("link", { name: label }),
-    );
+    const sectionLinks = [
+      "Proyectos",
+      "Actividades",
+      "Trayectoria",
+      "Certificaciones",
+    ].map((label) => scopedNav.getByRole("link", { name: label }));
     expect(sectionLinks.map((el) => el.getAttribute("href"))).toEqual([
       "#proyectos",
       "#actividades",
       "#trayectoria",
+      "#certificaciones",
     ]);
 
     expect(
@@ -612,10 +616,12 @@ describe("/ production Portfolio route & CSV content tables (Seam 3)", () => {
       "proyectos",
       "actividades",
       "trayectoria",
+      "certificaciones",
     ]);
     expect(regions[0]!.textContent).toContain("01 · Proyectos");
     expect(regions[1]!.textContent).toContain("02 · Actividades");
     expect(regions[2]!.textContent).toContain("03 · Trayectoria");
+    expect(regions[3]!.textContent).toContain("04 · Certificaciones");
     expect(
       Boolean(
         heroHeader.compareDocumentPosition(regions[0]!) &
@@ -682,6 +688,44 @@ describe("/ production Portfolio route & CSV content tables (Seam 3)", () => {
         name: `Ver todo (${portfolio.trajectory.milestones.length})`,
       }),
     ).toBeDefined();
+
+    const certificationsSection = screen.getByRole("region", {
+      name: /Certificaciones/i,
+    });
+    expect(certificationsSection.getAttribute("id")).toBe("certificaciones");
+    expect(certificationsSection.textContent).not.toMatch(
+      /\blanguage\b|\bcourse\b|\btechnical\b/,
+    );
+
+    const certsList = certificationsSection.querySelector(
+      "#certificaciones-list",
+    );
+    expect(certsList).not.toBeNull();
+    const certsListClasses = certsList!.className.split(/\s+/);
+    expect(certsListClasses).toContain("grid");
+    expect(certsListClasses).toContain("grid-cols-1");
+    expect(certsListClasses).not.toContain("md:grid-cols-2");
+
+    const certsScoped = within(certificationsSection);
+    const certCards = certsScoped.getAllByRole("article");
+    expect(certCards).toHaveLength(1);
+
+    const aptisCard = certCards[0]!;
+    const aptisScoped = within(aptisCard);
+    expect(
+      aptisScoped.getByRole("heading", {
+        level: 3,
+        name: "Aptis ESOL International — Nivel C1",
+      }),
+    ).toBeDefined();
+    expect(aptisScoped.getByText("Idioma")).toBeDefined();
+    expect(aptisScoped.getByText("British Council")).toBeDefined();
+    expect(aptisScoped.getByText("11-12-2026")).toBeDefined();
+    expect(aptisCard.textContent).toContain("177/200");
+    expect(aptisCard.textContent).toContain("Listening C1 (48/50)");
+    expect(aptisCard.textContent).not.toMatch(/\b\d{8}[A-Z]\b/i);
+    expect(aptisScoped.queryAllByRole("link")).toHaveLength(0);
+    expect(aptisCard.querySelector("footer")).toBeNull();
   });
 
   test("supports inline Ver todo (N) disclosure across all three sections, recomputes visible Activity alternation when a mid-sequence item expands, preserves ADR 0001 channel rules, and omits the toggle when all items are featured", async () => {
