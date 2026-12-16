@@ -545,20 +545,81 @@ describe("/brand living specimen (Seam 1)", () => {
     );
   });
 
-  test("renders the Spanish #certificaciones specimen section with localized category badges and typographic Certification cards", () => {
+  test("renders the Spanish #certificaciones specimen section across language, technical, and course categories with optional Milestone, Technologies, and direct PDF/verification links", () => {
     render(<BrandSpecimenPage />);
 
     const certificationsSection = screen.getByRole("region", {
       name: /Certificaciones/i,
     });
     expect(certificationsSection.getAttribute("id")).toBe("certificaciones");
+    expect(certificationsSection.textContent).not.toMatch(
+      /\blanguage\b|\bcourse\b|\btechnical\b/,
+    );
     const scoped = within(certificationsSection);
     const cards = scoped.getAllByRole("article");
-    expect(cards).toHaveLength(2);
+    expect(cards).toHaveLength(3);
     expect(scoped.getByText("Idioma")).toBeDefined();
     expect(scoped.getByText("Certificación técnica")).toBeDefined();
+    expect(scoped.getByText("Curso")).toBeDefined();
     expect(scoped.getByText("British Council")).toBeDefined();
     expect(scoped.getByText("11-12-2026")).toBeDefined();
+
+    // Language card omits footer and proof links
+    const aptisCard = scoped
+      .getByRole("heading", { name: /Aptis ESOL International — Nivel C1/i })
+      .closest("article")!;
+    expect(aptisCard.querySelector(".border-t")).toBeNull();
+    expect(within(aptisCard).queryAllByRole("link")).toHaveLength(0);
+
+    // Technical card renders Milestone attribution, Technology badges, and direct verification + PDF links
+    const k8sCard = scoped
+      .getByRole("heading", {
+        name: /Administración declarativa de clústeres Kubernetes/i,
+      })
+      .closest("article")!;
+    const k8sScoped = within(k8sCard);
+    expect(
+      k8sScoped.getByText(
+        "Hito: Coordinación de infraestructura y talleres",
+      ),
+    ).toBeDefined();
+    expect(k8sScoped.getByText("Kubernetes")).toBeDefined();
+    expect(k8sScoped.getByText("Linux")).toBeDefined();
+
+    const k8sVerifyLink = k8sScoped.getByRole("link", {
+      name: "Verificar credencial de Administración declarativa de clústeres Kubernetes",
+    });
+    expect(k8sVerifyLink.getAttribute("href")).toBe(
+      "https://trainingportal.linuxfoundation.org/verify/specimen-cka",
+    );
+    expect(k8sVerifyLink.getAttribute("target")).toBe("_blank");
+    expect(k8sVerifyLink.getAttribute("rel")).toBe("noopener noreferrer");
+
+    const k8sPdfLink = k8sScoped.getByRole("link", {
+      name: "Ver certificado (PDF) de Administración declarativa de clústeres Kubernetes",
+    });
+    expect(k8sPdfLink.getAttribute("href")).toBe(
+      "/certifications/specimen-k8s-admin.pdf",
+    );
+    expect(k8sPdfLink.getAttribute("target")).toBe("_blank");
+    expect(k8sPdfLink.getAttribute("rel")).toBe("noopener noreferrer");
+
+    // Course card renders Technology badge and Milestone attribution without external Linktree links
+    const courseCard = scoped
+      .getByRole("heading", {
+        name: /Sistemas concurrentes y seguridad de memoria en Rust/i,
+      })
+      .closest("article")!;
+    expect(within(courseCard).getByText("Rust")).toBeDefined();
+    expect(
+      within(courseCard).getByText("Hito: Grado en Ingeniería Informática"),
+    ).toBeDefined();
+
+    for (const certLink of scoped.getAllByRole("link")) {
+      expect(certLink.getAttribute("href") ?? "").not.toContain(
+        "linktree.vukio.dev",
+      );
+    }
   });
 
   test("compiles app/globals.css through @tailwindcss/turbopack with dual-mode theme rules, borders, and dev cache poison guard", async () => {

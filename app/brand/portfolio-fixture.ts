@@ -214,7 +214,24 @@ const validatedSpecimenPortfolio = createPortfolio({
       issuedDate: "06-2025",
       summary:
         "Acreditación práctica en operación de planos de control, redes de contenedores y políticas de seguridad sobre clústeres Linux.",
+      documentSrc: "/certifications/specimen-k8s-admin.pdf",
+      credentialUrl:
+        "https://trainingportal.linuxfoundation.org/verify/specimen-cka",
+      milestoneId: "aula-software-libre",
+      technologyIds: ["kubernetes", "linux"],
       featured: true,
+    },
+    {
+      id: "specimen-rust-systems",
+      title: "Sistemas concurrentes y seguridad de memoria en Rust",
+      issuer: "Universidad de Córdoba (UCO)",
+      category: "course",
+      issuedDate: "02-2025",
+      summary:
+        "Curso reglado con diploma en diseño de utilidades de sistemas, concurrencia sin carreras de datos y perfilado en Linux.",
+      milestoneId: "uco-ingenieria-informatica",
+      technologyIds: ["rust", "linux"],
+      featured: false,
     },
   ],
 });
