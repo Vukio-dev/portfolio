@@ -535,6 +535,16 @@ describe("Portfolio domain validator/constructor (Seam 2)", () => {
       trajectory: {
         milestones: [
           {
+            id: "aula-software-libre",
+            title: "Coordinación de infraestructura y talleres",
+            organization: "Aula de Software Libre · UCO",
+            category: "community",
+            startDate: "09-2023",
+            endDate: "ongoing",
+            summary: "Despliegue declarativo de servicios libres.",
+            featured: true,
+          },
+          {
             id: "systems-lab-ongoing",
             title: "Investigación en sistemas distribuidos",
             organization: "Laboratorio de Sistemas",
@@ -545,13 +555,13 @@ describe("Portfolio domain validator/constructor (Seam 2)", () => {
             featured: true,
           },
           {
-            id: "aula-software-libre",
-            title: "Coordinación de infraestructura y talleres",
-            organization: "Aula de Software Libre · UCO",
-            category: "community",
-            startDate: "09-2023",
-            endDate: "ongoing",
-            summary: "Despliegue declarativo de servicios libres.",
+            id: "uco-cs",
+            title: "Grado en Ingeniería Informática",
+            organization: "Universidad de Córdoba (UCO)",
+            category: "academic",
+            startDate: "09-2021",
+            endDate: "06-2025",
+            summary: "Arquitectura de computadores y sistemas operativos.",
             featured: true,
           },
           {
@@ -563,16 +573,6 @@ describe("Portfolio domain validator/constructor (Seam 2)", () => {
             endDate: "30-06-2025",
             summary: "Automatización de redes en Linux.",
             featured: false,
-          },
-          {
-            id: "uco-cs",
-            title: "Grado en Ingeniería Informática",
-            organization: "Universidad de Córdoba (UCO)",
-            category: "academic",
-            startDate: "09-2021",
-            endDate: "06-2025",
-            summary: "Arquitectura de computadores y sistemas operativos.",
-            featured: true,
           },
           {
             id: "leap-workshop-stage",
@@ -668,16 +668,6 @@ describe("Portfolio domain validator/constructor (Seam 2)", () => {
         trajectory: {
           milestones: [
             {
-              id: "older-ongoing",
-              title: "Rol comunitario anterior",
-              organization: "Aula de Software Libre · UCO",
-              category: "community",
-              startDate: "10-2022",
-              endDate: "ongoing",
-              summary: "Coordinación inicial.",
-              featured: true,
-            },
-            {
               id: "aula-software-libre",
               title: "Rol comunitario más reciente",
               organization: "Aula de Software Libre · UCO",
@@ -685,6 +675,16 @@ describe("Portfolio domain validator/constructor (Seam 2)", () => {
               startDate: "01-2024",
               endDate: "ongoing",
               summary: "Coordinación general.",
+              featured: true,
+            },
+            {
+              id: "older-ongoing",
+              title: "Rol comunitario anterior",
+              organization: "Aula de Software Libre · UCO",
+              category: "community",
+              startDate: "10-2022",
+              endDate: "ongoing",
+              summary: "Coordinación inicial.",
               featured: true,
             },
           ],
@@ -698,16 +698,6 @@ describe("Portfolio domain validator/constructor (Seam 2)", () => {
         trajectory: {
           milestones: [
             {
-              id: "aula-software-libre",
-              title: "Etapa cerrada antigua",
-              organization: "UCO",
-              category: "academic",
-              startDate: "09-2021",
-              endDate: "06-2025",
-              summary: "Etapa de cuatro cursos.",
-              featured: true,
-            },
-            {
               id: "same-end-newer-start",
               title: "Etapa cerrada más reciente",
               organization: "Laboratorio",
@@ -715,6 +705,16 @@ describe("Portfolio domain validator/constructor (Seam 2)", () => {
               startDate: "06-2025",
               endDate: "06-2025",
               summary: "Estancia de cierre coincidente.",
+              featured: true,
+            },
+            {
+              id: "aula-software-libre",
+              title: "Etapa cerrada antigua",
+              organization: "UCO",
+              category: "academic",
+              startDate: "09-2021",
+              endDate: "06-2025",
+              summary: "Etapa de cuatro cursos.",
               featured: true,
             },
           ],

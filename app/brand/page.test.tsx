@@ -422,8 +422,8 @@ describe("/brand living specimen (Seam 1)", () => {
 
     const milestoneArticles = scoped.getAllByRole("article");
     expect(milestoneArticles.length).toBeGreaterThanOrEqual(4);
-    expect(milestoneArticles[0]?.textContent).toMatch(/02-2023\s*—\s*presente/);
-    expect(milestoneArticles[1]?.textContent).toMatch(/10-2022\s*—\s*presente/);
+    expect(milestoneArticles[0]?.textContent).toMatch(/10-2022\s*—\s*presente/);
+    expect(milestoneArticles[1]?.textContent).toMatch(/02-2023\s*—\s*presente/);
     expect(milestoneArticles[2]?.textContent).toMatch(/09-2021\s*—\s*06-2025/);
     expect(milestoneArticles[3]?.textContent).toMatch(/06-2024\s*—\s*05-2025/);
 
