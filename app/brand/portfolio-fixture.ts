@@ -203,7 +203,7 @@ const validatedSpecimenPortfolio = createPortfolio({
       category: "language",
       issuedDate: "11-12-2026",
       summary:
-        "Acreditación oficial British Council Aptis Level 2 Certificate in ESOL International (MCER/CEFR C1). Puntuación global 177/200 con perfil de destrezas en Listening C1 (48/50) y Reading C1 (44/50).",
+        "Acreditación oficial British Council Aptis Level 2 Certificate in ESOL International (MCER/CEFR C1). Nivel C1 global, con comprensión oral y lectora en C1.",
       featured: true,
     },
     {

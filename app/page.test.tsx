@@ -204,7 +204,7 @@ describe("/ production Portfolio route & CSV content tables (Seam 3)", () => {
         category: "language",
         issuedDate: "11-12-2026",
         summary:
-          "Acreditación oficial British Council Aptis Level 2 Certificate in ESOL International (MCER/CEFR C1, regulada por Ofqual). Puntuación global 177/200 — Listening C1 (48/50) · Reading C1 (44/50) · Speaking B2 (41/50) · Writing B2 (44/50) · Grammar & Vocabulary 40/50.",
+          "Acreditación oficial British Council Aptis Level 2 Certificate in ESOL International (MCER/CEFR C1, regulada por Ofqual). Nivel C1 global, con comprensión oral y lectora en C1 y expresión oral y escrita en B2.",
         documentSrc: undefined,
         credentialUrl: undefined,
         milestoneId: undefined,
@@ -721,8 +721,8 @@ describe("/ production Portfolio route & CSV content tables (Seam 3)", () => {
     expect(aptisScoped.getByText("Idioma")).toBeDefined();
     expect(aptisScoped.getByText("British Council")).toBeDefined();
     expect(aptisScoped.getByText("11-12-2026")).toBeDefined();
-    expect(aptisCard.textContent).toContain("177/200");
-    expect(aptisCard.textContent).toContain("Listening C1 (48/50)");
+    expect(aptisCard.textContent).toContain("comprensión oral y lectora en C1");
+    expect(aptisCard.textContent).not.toContain("177/200");
     expect(aptisCard.textContent).not.toMatch(/\b\d{8}[A-Z]\b/i);
     expect(aptisScoped.queryAllByRole("link")).toHaveLength(0);
     expect(aptisCard.querySelector("footer")).toBeNull();
