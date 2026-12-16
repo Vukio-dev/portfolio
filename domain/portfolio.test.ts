@@ -1,6 +1,7 @@
 import { describe, expect, test } from "vitest";
 import * as portfolioModule from "./portfolio";
 import {
+  CERTIFICATION_CATEGORIES,
   createPortfolio,
   createPortfolioFromCsv,
   formatPeriod,
@@ -96,6 +97,18 @@ const VALID_PORTFOLIO_INPUT: Portfolio = {
       links: {
         repositoryUrl: "https://github.com/Vukio-dev/ferrum-ctl",
       },
+      featured: true,
+    },
+  ],
+  certifications: [
+    {
+      id: "aptis-esol-c1",
+      title: "Aptis ESOL International — Nivel C1",
+      issuer: "British Council",
+      category: "language",
+      issuedDate: "11-12-2026",
+      summary:
+        "Acreditación oficial British Council Aptis Level 2 Certificate in ESOL International (MCER/CEFR C1). Puntuación global 177/200.",
       featured: true,
     },
   ],
@@ -809,6 +822,10 @@ describe("Portfolio domain validator/constructor (Seam 2)", () => {
         "k3s-homelab,K3s Homelab,Clúster bare-metal autoalojado.,self-hosted,2025,ongoing,kubernetes|linux,uco-cs,https://github.com/Vukio-dev/k3sAndRpiSetup,,,true",
         "zing,Zing,TUI en Rust para hilorama.,open-source,2025,,rust,,https://github.com/Vukio-dev/zing,,,false",
       ].join("\n"),
+      certifications: [
+        "id,title,issuer,category,issuedDate,summary,documentSrc,credentialUrl,milestoneId,technologyIds,featured",
+        'aptis-esol-c1,"Aptis ESOL International — Nivel C1","British Council",language,11-12-2026,"Acreditación oficial C1, puntuación 177/200.",,,,,true',
+      ].join("\n"),
     });
 
     expect(result.ok).toBe(true);
@@ -900,6 +917,13 @@ describe("Portfolio domain validator/constructor (Seam 2)", () => {
         "homelab-ongoing,K3s Homelab,Clúster bare-metal.,self-hosted,2025,ongoing,linux,,https://github.com/Vukio-dev/k3sAndRpiSetup,,,true",
         "cli-2025-second,Aux CLI,CLI auxiliar.,wip,2025,,rust,,https://github.com/Vukio-dev/aux-cli,,,false",
       ].join("\n"),
+      certifications: [
+        "id,title,issuer,category,issuedDate,summary,documentSrc,credentialUrl,milestoneId,technologyIds,featured",
+        "cert-2024,Curso Linux,UCO,course,2024,Curso completado.,,,,,false",
+        "cert-2026-first,Aptis ESOL C1,British Council,language,11-12-2026,Nivel C1 oficial.,,,,,true",
+        "cert-2025,Certificación Kubernetes,CNCF,technical,06-2025,Administración K8s.,,,,,true",
+        "cert-2026-second,Diploma Rust,UCO,course,11-12-2026,Empate en fecha.,,,,,false",
+      ].join("\n"),
     });
 
     expect(result.ok).toBe(true);
@@ -923,6 +947,12 @@ describe("Portfolio domain validator/constructor (Seam 2)", () => {
       "cli-2025-second",
       "v-inder-2024",
     ]);
+    expect(result.portfolio.certifications.map((c) => c.id)).toEqual([
+      "cert-2026-first",
+      "cert-2026-second",
+      "cert-2025",
+      "cert-2024",
+    ]);
   });
 
   test("rejects malformed RFC 4180 CSV syntax, invalid headers, non-singleton profile rows, non-strict featured booleans, and empty pipe segments", () => {
@@ -938,6 +968,8 @@ describe("Portfolio domain validator/constructor (Seam 2)", () => {
         "id,title,role,organization,startDate,endDate,summary,imageSrc,imageAlt,url,milestoneId,technologyIds,featured\n",
       projects:
         "id,title,summary,status,startDate,endDate,technologyIds,milestoneId,repositoryUrl,documentationUrl,deploymentUrl,featured\nzing,Zing,TUI.,open-source,2025,,rust,,https://github.com/Vukio-dev/zing,,,true\n",
+      certifications:
+        "id,title,issuer,category,issuedDate,summary,documentSrc,credentialUrl,milestoneId,technologyIds,featured\n",
     };
 
     expect(createPortfolioFromCsv(validBase).ok).toBe(true);
@@ -1018,6 +1050,260 @@ describe("Portfolio domain validator/constructor (Seam 2)", () => {
           ].join("\n"),
         }).ok,
       ).toBe(false);
+    }
+  });
+
+  test("validates Certification required fields, categories, Spanish calendar issuedDate (rejecting ongoing), reverse-chronological ordering, unique IDs, and deep-freezing", () => {
+    expect(CERTIFICATION_CATEGORIES).toEqual([
+      "language",
+      "course",
+      "technical",
+    ]);
+
+    const validResult = createPortfolio({
+      ...VALID_PORTFOLIO_INPUT,
+      certifications: [
+        {
+          id: "aptis-esol-c1",
+          title: "Aptis ESOL International — Nivel C1",
+          issuer: "British Council",
+          category: "language",
+          issuedDate: "11-12-2026",
+          summary: "Acreditación oficial CEFR C1.",
+          featured: true,
+        },
+        {
+          id: "tie-same-date",
+          title: "Curso de arquitectura",
+          issuer: "UCO",
+          category: "course",
+          issuedDate: "11-12-2026",
+          summary: "Empate válido en fecha.",
+          featured: false,
+        },
+        {
+          id: "leap-day-cert",
+          title: "Certificación técnica en año bisiesto",
+          issuer: "Linux Foundation",
+          category: "technical",
+          issuedDate: "29-02-2024",
+          summary: "Fecha válida en año bisiesto.",
+          featured: true,
+        },
+        {
+          id: "month-year-cert",
+          title: "Diploma mensual",
+          issuer: "UCO",
+          category: "course",
+          issuedDate: "01-2024",
+          summary: "Formato MM-YYYY.",
+          featured: false,
+        },
+        {
+          id: "year-only-cert",
+          title: "Diploma anual",
+          issuer: "UCO",
+          category: "course",
+          issuedDate: "2023",
+          summary: "Formato YYYY.",
+          featured: false,
+        },
+      ],
+    });
+    expect(validResult.ok).toBe(true);
+    if (validResult.ok) {
+      expect(validResult.portfolio.certifications).toHaveLength(5);
+      expect(Object.isFrozen(validResult.portfolio.certifications)).toBe(true);
+      expect(Object.isFrozen(validResult.portfolio.certifications[0])).toBe(
+        true,
+      );
+    }
+
+    for (const field of ["id", "title", "issuer", "summary"] as const) {
+      expect(
+        createPortfolio({
+          ...VALID_PORTFOLIO_INPUT,
+          certifications: [
+            {
+              ...VALID_PORTFOLIO_INPUT.certifications[0]!,
+              [field]: "   ",
+            },
+          ],
+        }).ok,
+      ).toBe(false);
+    }
+
+    expect(
+      createPortfolio({
+        ...VALID_PORTFOLIO_INPUT,
+        certifications: [
+          {
+            ...VALID_PORTFOLIO_INPUT.certifications[0]!,
+            category: "degree" as never,
+          },
+        ],
+      }).ok,
+    ).toBe(false);
+
+    expect(
+      createPortfolio({
+        ...VALID_PORTFOLIO_INPUT,
+        certifications: [
+          {
+            ...VALID_PORTFOLIO_INPUT.certifications[0]!,
+            featured: "true" as never,
+          },
+        ],
+      }).ok,
+    ).toBe(false);
+
+    expect(
+      createPortfolio({
+        ...VALID_PORTFOLIO_INPUT,
+        certifications: [
+          VALID_PORTFOLIO_INPUT.certifications[0]!,
+          {
+            ...VALID_PORTFOLIO_INPUT.certifications[0]!,
+            title: "Duplicado",
+          },
+        ],
+      }).ok,
+    ).toBe(false);
+
+    for (const badDate of [
+      "",
+      "   ",
+      "ongoing",
+      "29-02-2025",
+      "31-04-2025",
+      "13-2025",
+      "2026-12-11",
+    ]) {
+      expect(
+        createPortfolio({
+          ...VALID_PORTFOLIO_INPUT,
+          certifications: [
+            {
+              ...VALID_PORTFOLIO_INPUT.certifications[0]!,
+              issuedDate: badDate,
+            },
+          ],
+        }).ok,
+      ).toBe(false);
+    }
+
+    expect(
+      createPortfolio({
+        ...VALID_PORTFOLIO_INPUT,
+        certifications: [
+          {
+            ...VALID_PORTFOLIO_INPUT.certifications[0]!,
+            id: "older-cert",
+            issuedDate: "01-2024",
+          },
+          {
+            ...VALID_PORTFOLIO_INPUT.certifications[0]!,
+            id: "newer-cert",
+            issuedDate: "11-12-2026",
+          },
+        ],
+      }).ok,
+    ).toBe(false);
+  });
+
+  test("parses certifications CSV headers, optional fields, pipe technologyIds, strict featured booleans, and reports invalid dates without breaking sort", () => {
+    const validBase = {
+      profile: [
+        "fullName,alias,domain,headline,bio,location,cvUrl,portraitSrc,portraitAlt",
+        "Darío Martínez Kostyuk,Vukio,vukio.dev,Titular,Biografía.,Córdoba,/darioMartinezKostyukCV.pdf,/dario-asl.jpg,Retrato",
+      ].join("\n"),
+      technologies: "id,name\nrust,Rust\nkubernetes,Kubernetes\n",
+      milestones:
+        "id,title,organization,category,startDate,endDate,summary,featured\nuco,Grado,UCO,academic,09-2023,ongoing,Resumen.,true\n",
+      activities:
+        "id,title,role,organization,startDate,endDate,summary,imageSrc,imageAlt,url,milestoneId,technologyIds,featured\n",
+      projects:
+        "id,title,summary,status,startDate,endDate,technologyIds,milestoneId,repositoryUrl,documentationUrl,deploymentUrl,featured\nzing,Zing,TUI.,open-source,2025,,rust,,https://github.com/Vukio-dev/zing,,,true\n",
+    };
+
+    const parsed = createPortfolioFromCsv({
+      ...validBase,
+      certifications: [
+        "id,title,issuer,category,issuedDate,summary,documentSrc,credentialUrl,milestoneId,technologyIds,featured",
+        "k8s-cert,CKA,CNCF,technical,06-2025,Administración de clústeres.,/certifications/cka.pdf,https://cncf.io/verify/cka,uco,kubernetes|rust,false",
+        "aptis-esol-c1,Aptis ESOL C1,British Council,language,11-12-2026,Nivel C1 oficial.,,,,,true",
+      ].join("\n"),
+    });
+    expect(parsed.ok).toBe(true);
+    if (parsed.ok) {
+      expect(parsed.portfolio.certifications.map((c) => c.id)).toEqual([
+        "aptis-esol-c1",
+        "k8s-cert",
+      ]);
+      expect(parsed.portfolio.certifications[0]).toEqual({
+        id: "aptis-esol-c1",
+        title: "Aptis ESOL C1",
+        issuer: "British Council",
+        category: "language",
+        issuedDate: "11-12-2026",
+        summary: "Nivel C1 oficial.",
+        documentSrc: undefined,
+        credentialUrl: undefined,
+        milestoneId: undefined,
+        technologyIds: [],
+        featured: true,
+      });
+      expect(parsed.portfolio.certifications[1]).toEqual({
+        id: "k8s-cert",
+        title: "CKA",
+        issuer: "CNCF",
+        category: "technical",
+        issuedDate: "06-2025",
+        summary: "Administración de clústeres.",
+        documentSrc: "/certifications/cka.pdf",
+        credentialUrl: "https://cncf.io/verify/cka",
+        milestoneId: "uco",
+        technologyIds: ["kubernetes", "rust"],
+        featured: false,
+      });
+    }
+
+    // Wrong header column
+    expect(
+      createPortfolioFromCsv({
+        ...validBase,
+        certifications:
+          "id,title,issuer,category,date,summary,documentSrc,credentialUrl,milestoneId,technologyIds,featured\n",
+      }).ok,
+    ).toBe(false);
+
+    // Non-strict featured boolean
+    expect(
+      createPortfolioFromCsv({
+        ...validBase,
+        certifications: [
+          "id,title,issuer,category,issuedDate,summary,documentSrc,credentialUrl,milestoneId,technologyIds,featured",
+          "aptis,Aptis,British Council,language,11-12-2026,Resumen.,,,,,yes",
+        ].join("\n"),
+      }).ok,
+    ).toBe(false);
+
+    // Invalid date alongside valid date still fails cleanly
+    const mixedDates = createPortfolioFromCsv({
+      ...validBase,
+      certifications: [
+        "id,title,issuer,category,issuedDate,summary,documentSrc,credentialUrl,milestoneId,technologyIds,featured",
+        "bad-cert,Curso en curso,UCO,course,ongoing,No finalizado.,,,,,true",
+        "good-cert,Aptis,British Council,language,11-12-2026,Finalizado.,,,,,true",
+      ].join("\n"),
+    });
+    expect(mixedDates.ok).toBe(false);
+    if (!mixedDates.ok) {
+      expect(
+        mixedDates.errors.some(
+          (err) => err.includes("bad-cert") && err.includes("issuedDate"),
+        ),
+      ).toBe(true);
     }
   });
 });
