@@ -155,6 +155,7 @@ export const SPECIMEN_NAV_ITEMS = [
   { label: "Proyectos", href: "#proyectos" },
   { label: "Trayectoria", href: "#trayectoria" },
   { label: "Actividades", href: "#actividades" },
+  { label: "Certificaciones", href: "#certificaciones" },
 ] as const;
 
 export const BADGE_STATUS_SPECIMENS: readonly ProjectStatus[] = [

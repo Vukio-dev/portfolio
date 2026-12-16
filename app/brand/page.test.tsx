@@ -225,6 +225,11 @@ describe("/brand living specimen (Seam 1)", () => {
       scoped.getByRole("link", { name: "Actividades" }).getAttribute("href"),
     ).toBe("#actividades");
     expect(
+      scoped
+        .getByRole("link", { name: "Certificaciones" })
+        .getAttribute("href"),
+    ).toBe("#certificaciones");
+    expect(
       scoped.queryByRole("link", { name: /Especialidades/i }),
     ).toBeNull();
     expect(container.querySelector("#especialidades")).toBeNull();
@@ -538,6 +543,22 @@ describe("/brand living specimen (Seam 1)", () => {
     expect(mainText).not.toMatch(
       /\b\d+(?:\.\d+)?\s*%|\b\d+\s*\/\s*(?:5|10|100)\b/,
     );
+  });
+
+  test("renders the Spanish #certificaciones specimen section with localized category badges and typographic Certification cards", () => {
+    render(<BrandSpecimenPage />);
+
+    const certificationsSection = screen.getByRole("region", {
+      name: /Certificaciones/i,
+    });
+    expect(certificationsSection.getAttribute("id")).toBe("certificaciones");
+    const scoped = within(certificationsSection);
+    const cards = scoped.getAllByRole("article");
+    expect(cards).toHaveLength(2);
+    expect(scoped.getByText("Idioma")).toBeDefined();
+    expect(scoped.getByText("Certificación técnica")).toBeDefined();
+    expect(scoped.getByText("British Council")).toBeDefined();
+    expect(scoped.getByText("11-12-2026")).toBeDefined();
   });
 
   test("compiles app/globals.css through @tailwindcss/turbopack with dual-mode theme rules, borders, and dev cache poison guard", async () => {

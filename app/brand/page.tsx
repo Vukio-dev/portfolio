@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Image from "next/image";
 import { ActivityCard } from "@/app/_components/activity-card";
+import { CertificationCard } from "@/app/_components/certification-card";
 import { MilestoneCard } from "@/app/_components/milestone-card";
 import {
   PROJECT_STATUS_LABELS,
@@ -597,6 +598,28 @@ export default function BrandSpecimenPage() {
                     ? milestoneById.get(activity.milestoneId)
                     : undefined
                 }
+              />
+            ))}
+          </div>
+        </section>
+
+        <section
+          id="certificaciones"
+          aria-labelledby="certifications-specimen-heading"
+          className="flex flex-col gap-8"
+        >
+          <SectionHeader
+            eyebrow="08 · Modelo de dominio · Tarjetas tipográficas"
+            title="Certificaciones y acreditaciones oficiales"
+            headingId="certifications-specimen-heading"
+            description="Acreditaciones oficiales de idiomas, certificaciones técnicas y cursos con diploma sobre superficies concéntricas sin capturas ni barras de porcentaje."
+          />
+
+          <div className="grid gap-5 md:grid-cols-2">
+            {BRAND_SPECIMEN_PORTFOLIO.certifications.map((certification) => (
+              <CertificationCard
+                key={certification.id}
+                certification={certification}
               />
             ))}
           </div>
