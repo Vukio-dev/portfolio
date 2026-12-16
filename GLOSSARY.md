@@ -1,6 +1,6 @@
 # Portfolio
 
-The personal archive and public showcase at `vukio.dev` recording Darío Martínez Kostyuk (**Vukio**)'s **Projects**, **Activities**, **Trajectory**, and **Technologies** both for his own long-term reference and for recruiters, engineering teams, and the tech community.
+The personal archive and public showcase at `vukio.dev` recording Darío Martínez Kostyuk (**Vukio**)'s **Projects**, **Activities**, **Trajectory**, **Certifications**, and **Technologies** both for his own long-term reference and for recruiters, engineering teams, and the tech community.
 
 ## Language
 
@@ -24,6 +24,10 @@ _Avoid_: Resume, CV, bio
 A sustained stage, role, or membership within the **Trajectory**, bound to an organization and time span, classified as academic, community, or professional experience.
 _Avoid_: Activity, single event, talk, loose experience
 
+**Certification**:
+An official accreditation, language certificate, or completed structured course earned by Darío Martínez Kostyuk and backed by an issuing institution's certificate or diploma, optionally tagged with **Technologies** and linked to the **Milestone** where it was obtained.
+_Avoid_: Degree, title, milestone, single workshop, ongoing course
+
 **Technology**:
-A concrete programming language, tool, or platform (such as Rust or Kubernetes) in Darío Martínez Kostyuk's repertoire and applied across **Projects** and **Activities**.
+A concrete programming language, tool, or platform (such as Rust or Kubernetes) in Darío Martínez Kostyuk's repertoire and applied across **Projects**, **Activities**, and **Certifications**.
 _Avoid_: Specialty, skill bar, proficiency percentage, badge
