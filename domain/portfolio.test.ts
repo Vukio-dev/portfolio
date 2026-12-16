@@ -1277,6 +1277,23 @@ describe("Portfolio domain validator/constructor (Seam 2)", () => {
       }).ok,
     ).toBe(false);
 
+    // Reordered header columns (exact order required for certifications)
+    const reorderedHeaders = createPortfolioFromCsv({
+      ...validBase,
+      certifications: [
+        "title,id,issuer,category,issuedDate,summary,documentSrc,credentialUrl,milestoneId,technologyIds,featured",
+        "Aptis ESOL C1,aptis-esol-c1,British Council,language,11-12-2026,Nivel C1 oficial.,,,,,true",
+      ].join("\n"),
+    });
+    expect(reorderedHeaders.ok).toBe(false);
+    if (!reorderedHeaders.ok) {
+      expect(
+        reorderedHeaders.errors.some(
+          (err) => err.includes("certifications") && err.includes("order"),
+        ),
+      ).toBe(true);
+    }
+
     // Non-strict featured boolean
     expect(
       createPortfolioFromCsv({

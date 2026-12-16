@@ -958,6 +958,7 @@ function parseCsvTable<TColumn extends string>(
   tableName: string,
   expectedColumns: readonly TColumn[],
   errors: string[],
+  requireExactOrder = false,
 ): Record<TColumn, string>[] | null {
   const records = parseCsvRecords(source, tableName, errors);
   if (records === null || records.length === 0) {
@@ -980,6 +981,12 @@ function parseCsvTable<TColumn extends string>(
     if (!expectedSet.has(colName) || indexByColumn.has(colName as TColumn)) {
       errors.push(
         `${tableName} CSV header must contain exact unique columns: ${expectedColumns.join(", ")}.`,
+      );
+      return null;
+    }
+    if (requireExactOrder && colName !== expectedColumns[colIdx]) {
+      errors.push(
+        `${tableName} CSV header must match exact column order: ${expectedColumns.join(", ")}.`,
       );
       return null;
     }
@@ -1137,6 +1144,7 @@ export function createPortfolioFromCsv(
     "certifications",
     CERTIFICATIONS_CSV_COLUMNS,
     csvErrors,
+    true,
   );
 
   if (profileRows !== null && profileRows.length !== 1) {
