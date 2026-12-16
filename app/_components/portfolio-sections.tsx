@@ -137,6 +137,7 @@ export function PortfolioSections({
   const projectsDisclosure = useDisclosure();
   const activitiesDisclosure = useDisclosure();
   const trajectoryDisclosure = useDisclosure();
+  const certificationsDisclosure = useDisclosure();
 
   const { technologies, projects, activities, trajectory, certifications } =
     portfolio;
@@ -164,9 +165,12 @@ export function PortfolioSections({
     ? trajectory.milestones
     : trajectory.milestones.filter((milestone) => milestone.featured);
 
-  const visibleCertifications = certifications.filter(
-    (certification) => certification.featured,
+  const archivedCertifications = certifications.filter(
+    (certification) => !certification.featured,
   );
+  const visibleCertifications = certificationsDisclosure.showAll
+    ? certifications
+    : certifications.filter((certification) => certification.featured);
 
   const phaseFor = (
     featured: boolean,
@@ -320,14 +324,42 @@ export function PortfolioSections({
           description="Acreditaciones oficiales de idiomas, certificaciones técnicas y cursos reglados con diploma."
         />
 
-        <div id="certificaciones-list" className="grid grid-cols-1 gap-5">
+        <div
+          id="certificaciones-list"
+          className={
+            visibleCertifications.length > 1
+              ? "grid grid-cols-1 gap-5 md:grid-cols-2"
+              : "grid grid-cols-1 gap-5"
+          }
+        >
           {visibleCertifications.map((certification) => (
-            <CertificationCard
+            <Reveal
               key={certification.id}
-              certification={certification}
-            />
+              phase={phaseFor(certification.featured, certificationsDisclosure)}
+              order={archivedCertifications.indexOf(certification)}
+            >
+              <CertificationCard
+                certification={certification}
+                technologyById={technologyById}
+                linkedMilestone={
+                  certification.milestoneId
+                    ? milestoneById.get(certification.milestoneId)
+                    : undefined
+                }
+              />
+            </Reveal>
           ))}
         </div>
+
+        {archivedCertifications.length > 0 ? (
+          <DisclosureToggle
+            total={certifications.length}
+            expanded={certificationsDisclosure.expanded}
+            controlsId="certificaciones-list"
+            headingId="certificaciones-heading"
+            onToggle={certificationsDisclosure.toggle}
+          />
+        ) : null}
       </section>
     </>
   );

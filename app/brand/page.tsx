@@ -620,6 +620,12 @@ export default function BrandSpecimenPage() {
               <CertificationCard
                 key={certification.id}
                 certification={certification}
+                technologyById={technologyById}
+                linkedMilestone={
+                  certification.milestoneId
+                    ? milestoneById.get(certification.milestoneId)
+                    : undefined
+                }
               />
             ))}
           </div>

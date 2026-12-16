@@ -971,4 +971,182 @@ describe("/ production Portfolio route & CSV content tables (Seam 3)", () => {
     expect(allFeaturedActivities.getAllByRole("article")).toHaveLength(3);
     expect(allFeaturedActivities.queryByRole("button")).toBeNull();
   });
+
+  test("renders 04 · Certificaciones with adaptive 1-vs-2+ grid, all three Spanish category labels, optional Milestone and Technology attribution, conditional PDF/verification proof links, and featured disclosure toggling", async () => {
+    const base = loadPortfolio();
+    const archiveResult = createPortfolio({
+      vukio: base.vukio,
+      technologies: base.technologies,
+      trajectory: {
+        milestones: [
+          {
+            id: "uco-grado",
+            title: "Grado en Ingeniería Informática",
+            organization: "Universidad de Córdoba (UCO)",
+            category: "academic",
+            startDate: "09-2023",
+            endDate: "ongoing",
+            summary: "Formación universitaria en computación y sistemas.",
+            featured: true,
+          },
+        ],
+      },
+      activities: [],
+      projects: [],
+      certifications: [
+        {
+          id: "aptis-esol-c1",
+          title: "Aptis ESOL International — Nivel C1",
+          issuer: "British Council",
+          category: "language",
+          issuedDate: "11-12-2026",
+          summary: "Acreditación oficial CEFR C1 sin enlaces públicos.",
+          featured: true,
+        },
+        {
+          id: "cka-2026",
+          title: "Certified Kubernetes Administrator",
+          issuer: "Linux Foundation",
+          category: "technical",
+          issuedDate: "06-2026",
+          summary: "Operación y resolución de incidencias en clústeres.",
+          documentSrc: "/certifications/cka-2026.pdf",
+          credentialUrl: "https://trainingportal.linuxfoundation.org/verify/cka",
+          milestoneId: "uco-grado",
+          technologyIds: ["kubernetes", "linux"],
+          featured: false,
+        },
+        {
+          id: "rust-systems-course",
+          title: "Curso avanzado de programación de sistemas en Rust",
+          issuer: "Universidad de Córdoba",
+          category: "course",
+          issuedDate: "02-2025",
+          summary: "Diploma reglado en concurrencia y memoria segura.",
+          documentSrc: "/certifications/rust-systems.pdf",
+          technologyIds: ["rust"],
+          featured: false,
+        },
+      ],
+    });
+    expect(archiveResult.ok).toBe(true);
+    if (!archiveResult.ok) return;
+
+    const firstRender = render(
+      <PortfolioSections portfolio={archiveResult.portfolio} />,
+    );
+
+    const certsSection = screen.getByRole("region", {
+      name: /Certificaciones/i,
+    });
+    const scoped = within(certsSection);
+    const list = certsSection.querySelector("#certificaciones-list");
+    expect(list).not.toBeNull();
+
+    // 1 visible featured card -> single-column full-width, no footer border
+    expect(scoped.getAllByRole("article")).toHaveLength(1);
+    expect(list!.className.split(/\s+/)).toContain("grid-cols-1");
+    expect(list!.className.split(/\s+/)).not.toContain("md:grid-cols-2");
+
+    const aptisCard = scoped.getAllByRole("article")[0]!;
+    expect(aptisCard.querySelector(".border-t")).toBeNull();
+    expect(within(aptisCard).queryAllByRole("link")).toHaveLength(0);
+    expect(within(aptisCard).queryByText(/Hito:/i)).toBeNull();
+
+    const toggle = scoped.getByRole("button", {
+      name: "Ver todo (3)",
+      description: "Certificaciones y acreditaciones",
+    });
+    expect(toggle.getAttribute("aria-expanded")).toBe("false");
+    expect(toggle.getAttribute("aria-controls")).toBe("certificaciones-list");
+
+    // Expand -> 3 visible cards, adaptive md:grid-cols-2 activates
+    fireEvent.click(toggle);
+    expect(
+      scoped
+        .getByRole("button", { name: "Mostrar destacados" })
+        .getAttribute("aria-expanded"),
+    ).toBe("true");
+    expect(list!.className.split(/\s+/)).toContain("md:grid-cols-2");
+
+    const expandedCards = scoped.getAllByRole("article");
+    expect(expandedCards).toHaveLength(3);
+    expect(scoped.getByText("Idioma")).toBeDefined();
+    expect(scoped.getByText("Certificación técnica")).toBeDefined();
+    expect(scoped.getByText("Curso")).toBeDefined();
+
+    // Technical card with Milestone, Technologies, PDF, and verification URL
+    const ckaCard = expandedCards[1]!;
+    const ckaScoped = within(ckaCard);
+    expect(ckaCard.querySelector(".border-t")).not.toBeNull();
+    expect(
+      ckaScoped.getByText("Hito: Grado en Ingeniería Informática"),
+    ).toBeDefined();
+    expect(ckaScoped.getByText("Kubernetes")).toBeDefined();
+    expect(ckaScoped.getByText("Linux")).toBeDefined();
+
+    const ckaPdfLink = ckaScoped.getByRole("link", {
+      name: "Ver certificado (PDF) de Certified Kubernetes Administrator",
+    });
+    expect(ckaPdfLink.textContent).toBe("Ver certificado (PDF)");
+    expect(ckaPdfLink.getAttribute("href")).toBe("/certifications/cka-2026.pdf");
+    expect(ckaPdfLink.getAttribute("target")).toBe("_blank");
+    expect(ckaPdfLink.getAttribute("rel")).toBe("noopener noreferrer");
+
+    const ckaVerifyLink = ckaScoped.getByRole("link", {
+      name: "Verificar credencial de Certified Kubernetes Administrator",
+    });
+    expect(ckaVerifyLink.textContent).toBe("Verificar credencial");
+    expect(ckaVerifyLink.getAttribute("href")).toBe(
+      "https://trainingportal.linuxfoundation.org/verify/cka",
+    );
+    expect(ckaVerifyLink.getAttribute("target")).toBe("_blank");
+    expect(ckaVerifyLink.getAttribute("rel")).toBe("noopener noreferrer");
+
+    // Course card with PDF and Technology but no verification URL or Milestone
+    const courseCard = expandedCards[2]!;
+    const courseScoped = within(courseCard);
+    expect(courseScoped.getByText("Rust")).toBeDefined();
+    expect(courseScoped.queryByText(/Hito:/i)).toBeNull();
+    expect(
+      courseScoped.getByRole("link", {
+        name: "Ver certificado (PDF) de Curso avanzado de programación de sistemas en Rust",
+      }),
+    ).toBeDefined();
+    expect(
+      courseScoped.queryByRole("link", { name: /Verificar credencial/i }),
+    ).toBeNull();
+
+    // Collapse back to 1 visible featured card -> md:grid-cols-2 removed
+    fireEvent.click(scoped.getByRole("button", { name: "Mostrar destacados" }));
+    await waitFor(() => {
+      expect(scoped.getAllByRole("article")).toHaveLength(1);
+    });
+    expect(list!.className.split(/\s+/)).not.toContain("md:grid-cols-2");
+
+    firstRender.unmount();
+
+    // All featured (2+ cards) -> md:grid-cols-2 immediately and disclosure button omitted
+    const allFeaturedResult = createPortfolio({
+      ...archiveResult.portfolio,
+      certifications: archiveResult.portfolio.certifications
+        .slice(0, 2)
+        .map((certification) => ({ ...certification, featured: true })),
+    });
+    expect(allFeaturedResult.ok).toBe(true);
+    if (!allFeaturedResult.ok) return;
+
+    render(<PortfolioSections portfolio={allFeaturedResult.portfolio} />);
+    const allFeaturedSection = screen.getByRole("region", {
+      name: /Certificaciones/i,
+    });
+    const allFeaturedScoped = within(allFeaturedSection);
+    expect(allFeaturedScoped.getAllByRole("article")).toHaveLength(2);
+    expect(
+      allFeaturedSection
+        .querySelector("#certificaciones-list")!
+        .className.split(/\s+/),
+    ).toContain("md:grid-cols-2");
+    expect(allFeaturedScoped.queryByRole("button")).toBeNull();
+  });
 });
