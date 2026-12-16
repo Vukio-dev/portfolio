@@ -195,6 +195,28 @@ const validatedSpecimenPortfolio = createPortfolio({
       featured: false,
     },
   ],
+  certifications: [
+    {
+      id: "specimen-aptis-c1",
+      title: "Aptis ESOL International — Nivel C1",
+      issuer: "British Council",
+      category: "language",
+      issuedDate: "11-12-2026",
+      summary:
+        "Acreditación oficial British Council Aptis Level 2 Certificate in ESOL International (MCER/CEFR C1). Puntuación global 177/200 con perfil de destrezas en Listening C1 (48/50) y Reading C1 (44/50).",
+      featured: true,
+    },
+    {
+      id: "specimen-k8s-admin",
+      title: "Administración declarativa de clústeres Kubernetes",
+      issuer: "Linux Foundation",
+      category: "technical",
+      issuedDate: "06-2025",
+      summary:
+        "Acreditación práctica en operación de planos de control, redes de contenedores y políticas de seguridad sobre clústeres Linux.",
+      featured: true,
+    },
+  ],
 });
 
 if (!validatedSpecimenPortfolio.ok) {

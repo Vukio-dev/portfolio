@@ -196,6 +196,26 @@ describe("/ production Portfolio route & CSV content tables (Seam 3)", () => {
       ),
     ).toBe(false);
 
+    expect(portfolio.certifications).toEqual([
+      {
+        id: "aptis-esol-c1",
+        title: "Aptis ESOL International — Nivel C1",
+        issuer: "British Council",
+        category: "language",
+        issuedDate: "11-12-2026",
+        summary:
+          "Acreditación oficial British Council Aptis Level 2 Certificate in ESOL International (MCER/CEFR C1, regulada por Ofqual). Puntuación global 177/200 — Listening C1 (48/50) · Reading C1 (44/50) · Speaking B2 (41/50) · Writing B2 (44/50) · Grammar & Vocabulary 40/50.",
+        documentSrc: undefined,
+        credentialUrl: undefined,
+        milestoneId: undefined,
+        technologyIds: [],
+        featured: true,
+      },
+    ]);
+    for (const cert of portfolio.certifications) {
+      expect(cert.summary).not.toMatch(/\b\d{8}[A-Z]\b/i);
+    }
+
     expect(portfolio).not.toBe(BRAND_SPECIMEN_PORTFOLIO);
     expect(BRAND_SPECIMEN_PORTFOLIO.projects).toHaveLength(5);
   });
@@ -760,6 +780,7 @@ describe("/ production Portfolio route & CSV content tables (Seam 3)", () => {
           featured: false,
         },
       ],
+      certifications: base.certifications,
     });
     expect(archiveResult.ok).toBe(true);
     if (!archiveResult.ok) return;
