@@ -380,6 +380,36 @@ function validateAssetOrDirectUrl(
   validateDirectHttpUrl(ownerLabel, fieldLabel, trimmed, errors);
 }
 
+const CERTIFICATION_DOCUMENT_PREFIX = "/certifications/";
+
+function validateCertificationDocumentSrc(
+  ownerLabel: string,
+  raw: string,
+  errors: string[],
+): void {
+  const hasValidStructure =
+    raw.startsWith(CERTIFICATION_DOCUMENT_PREFIX) &&
+    raw.endsWith(".pdf") &&
+    !/\s/.test(raw) &&
+    !raw.includes("//") &&
+    raw
+      .slice(CERTIFICATION_DOCUMENT_PREFIX.length)
+      .split("/")
+      .every(
+        (segment) =>
+          segment.length > 0 &&
+          segment !== "." &&
+          segment !== ".." &&
+          segment !== ".pdf",
+      );
+
+  if (!hasValidStructure) {
+    errors.push(
+      `${ownerLabel} documentSrc "${raw}" must be a clean root-relative "/certifications/*.pdf" path without whitespace or traversal segments.`,
+    );
+  }
+}
+
 export function createPortfolio(input: Portfolio): PortfolioValidationResult {
   const errors: string[] = [];
 
@@ -666,6 +696,54 @@ export function createPortfolio(input: Portfolio): PortfolioValidationResult {
       );
     } else {
       previousCertification = { id: cert.id, issuedBound };
+    }
+
+    if (cert.documentSrc !== undefined) {
+      validateCertificationDocumentSrc(
+        `Certification "${cert.id}"`,
+        cert.documentSrc,
+        errors,
+      );
+    }
+
+    validateDirectHttpUrl(
+      `Certification "${cert.id}"`,
+      "credentialUrl",
+      cert.credentialUrl,
+      errors,
+    );
+
+    if (
+      cert.milestoneId !== undefined &&
+      !milestoneIds.has(cert.milestoneId)
+    ) {
+      errors.push(
+        `Certification "${cert.id}" references unknown Milestone "${cert.milestoneId}".`,
+      );
+    }
+
+    if (cert.technologyIds !== undefined) {
+      const seenCertTechIds = new Set<TechnologyId>();
+      for (const techId of cert.technologyIds) {
+        if (!techId.trim() || techId !== techId.trim()) {
+          errors.push(
+            `Certification "${cert.id}" contains an empty or untrimmed Technology id "${techId}".`,
+          );
+          continue;
+        }
+        if (seenCertTechIds.has(techId)) {
+          errors.push(
+            `Certification "${cert.id}" contains duplicate Technology id "${techId}".`,
+          );
+          continue;
+        }
+        seenCertTechIds.add(techId);
+        if (!technologyIds.has(techId)) {
+          errors.push(
+            `Certification "${cert.id}" references unknown Technology "${techId}".`,
+          );
+        }
+      }
     }
   }
 

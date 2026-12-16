@@ -1306,4 +1306,195 @@ describe("Portfolio domain validator/constructor (Seam 2)", () => {
       ).toBe(true);
     }
   });
+
+  test("validates optional Certification documentSrc, direct non-Linktree credentialUrl, milestoneId, and unique non-empty technologyIds", () => {
+    const validWithAllOptionals = createPortfolio({
+      ...VALID_PORTFOLIO_INPUT,
+      certifications: [
+        {
+          id: "cka-2026",
+          title: "Certified Kubernetes Administrator (CKA)",
+          issuer: "Linux Foundation",
+          category: "technical",
+          issuedDate: "06-2026",
+          summary: "Administración de clústeres Kubernetes.",
+          documentSrc: "/certifications/cncf/cka-2026.pdf",
+          credentialUrl: "https://trainingportal.linuxfoundation.org/verify/cka",
+          milestoneId: "aula-software-libre",
+          technologyIds: ["kubernetes", "talos-linux"],
+          featured: true,
+        },
+        {
+          ...VALID_PORTFOLIO_INPUT.certifications[0]!,
+          issuedDate: "01-2026",
+          technologyIds: [],
+        },
+      ],
+    });
+    expect(validWithAllOptionals.ok).toBe(true);
+    if (validWithAllOptionals.ok) {
+      expect(
+        Object.isFrozen(
+          validWithAllOptionals.portfolio.certifications[0]?.technologyIds,
+        ),
+      ).toBe(true);
+    }
+
+    for (const invalidDocumentSrc of [
+      "",
+      "   ",
+      " /certifications/a.pdf",
+      "/certifications/a.pdf ",
+      "/certifications/my cert.pdf",
+      "//evil.com/certifications/a.pdf",
+      "/certifications//a.pdf",
+      "/certifications/../aptisC1.pdf",
+      "/certifications/./a.pdf",
+      "/certifications/.pdf",
+      "/certifications/sub/.pdf",
+      "/other/a.pdf",
+      "/certifications/a.png",
+      "https://example.com/certifications/a.pdf",
+    ]) {
+      const result = createPortfolio({
+        ...VALID_PORTFOLIO_INPUT,
+        certifications: [
+          {
+            ...VALID_PORTFOLIO_INPUT.certifications[0]!,
+            documentSrc: invalidDocumentSrc,
+          },
+        ],
+      });
+      expect(result.ok, `expected rejection for "${invalidDocumentSrc}"`).toBe(
+        false,
+      );
+      if (!result.ok) {
+        expect(
+          result.errors.some(
+            (err) =>
+              err.includes("aptis-esol-c1") && err.includes("documentSrc"),
+          ),
+        ).toBe(true);
+      }
+    }
+
+    for (const invalidCredentialUrl of [
+      "",
+      "   ",
+      "not-a-url",
+      "javascript:alert(1)",
+      "mailto:dario@example.com",
+      "https://linktree.vukio.dev/verify",
+      "https://sub.linktree.vukio.dev/verify",
+      "https://linktr.ee/vukio",
+      "https://sub.linktr.ee/vukio",
+    ]) {
+      const result = createPortfolio({
+        ...VALID_PORTFOLIO_INPUT,
+        certifications: [
+          {
+            ...VALID_PORTFOLIO_INPUT.certifications[0]!,
+            credentialUrl: invalidCredentialUrl,
+          },
+        ],
+      });
+      expect(
+        result.ok,
+        `expected rejection for "${invalidCredentialUrl}"`,
+      ).toBe(false);
+      if (!result.ok) {
+        expect(
+          result.errors.some(
+            (err) =>
+              err.includes("aptis-esol-c1") && err.includes("credentialUrl"),
+          ),
+        ).toBe(true);
+      }
+    }
+
+    const danglingMilestone = createPortfolio({
+      ...VALID_PORTFOLIO_INPUT,
+      certifications: [
+        {
+          ...VALID_PORTFOLIO_INPUT.certifications[0]!,
+          milestoneId: "unknown-milestone",
+        },
+      ],
+    });
+    expect(danglingMilestone.ok).toBe(false);
+    if (!danglingMilestone.ok) {
+      expect(
+        danglingMilestone.errors.some(
+          (err) =>
+            err.includes("aptis-esol-c1") && err.includes("unknown-milestone"),
+        ),
+      ).toBe(true);
+    }
+
+    const danglingTech = createPortfolio({
+      ...VALID_PORTFOLIO_INPUT,
+      certifications: [
+        {
+          ...VALID_PORTFOLIO_INPUT.certifications[0]!,
+          technologyIds: ["rust", "ansible"],
+        },
+      ],
+    });
+    expect(danglingTech.ok).toBe(false);
+    if (!danglingTech.ok) {
+      expect(
+        danglingTech.errors.some(
+          (err) => err.includes("aptis-esol-c1") && err.includes("ansible"),
+        ),
+      ).toBe(true);
+    }
+
+    for (const badTechIds of [
+      [""],
+      ["   "],
+      [" rust"],
+      ["rust", "rust"],
+    ]) {
+      const result = createPortfolio({
+        ...VALID_PORTFOLIO_INPUT,
+        certifications: [
+          {
+            ...VALID_PORTFOLIO_INPUT.certifications[0]!,
+            technologyIds: badTechIds,
+          },
+        ],
+      });
+      expect(result.ok, `expected rejection for ${JSON.stringify(badTechIds)}`).toBe(false);
+    }
+
+    // CSV duplicate technologyIds ("rust|rust") and Linktree credentialUrl are also rejected via createPortfolioFromCsv
+    const csvDuplicateTech = createPortfolioFromCsv({
+      profile: [
+        "fullName,alias,domain,headline,bio,location,cvUrl,portraitSrc,portraitAlt",
+        "Darío Martínez Kostyuk,Vukio,vukio.dev,Titular,Biografía.,Córdoba,/darioMartinezKostyukCV.pdf,/dario-asl.jpg,Retrato",
+      ].join("\n"),
+      technologies: "id,name\nrust,Rust\n",
+      milestones:
+        "id,title,organization,category,startDate,endDate,summary,featured\nuco,Grado,UCO,academic,09-2023,ongoing,Resumen.,true\n",
+      activities:
+        "id,title,role,organization,startDate,endDate,summary,imageSrc,imageAlt,url,milestoneId,technologyIds,featured\n",
+      projects:
+        "id,title,summary,status,startDate,endDate,technologyIds,milestoneId,repositoryUrl,documentationUrl,deploymentUrl,featured\nzing,Zing,TUI.,open-source,2025,,rust,,https://github.com/Vukio-dev/zing,,,true\n",
+      certifications: [
+        "id,title,issuer,category,issuedDate,summary,documentSrc,credentialUrl,milestoneId,technologyIds,featured",
+        "dup-cert,Curso Rust,UCO,course,2025,Resumen.,/certifications/rust.pdf,https://linktree.vukio.dev/rust,uco,rust|rust,true",
+      ].join("\n"),
+    });
+    expect(csvDuplicateTech.ok).toBe(false);
+    if (!csvDuplicateTech.ok) {
+      expect(
+        csvDuplicateTech.errors.some((err) => err.includes("linktree.vukio.dev")),
+      ).toBe(true);
+      expect(
+        csvDuplicateTech.errors.some(
+          (err) => err.includes("dup-cert") && err.includes("rust"),
+        ),
+      ).toBe(true);
+    }
+  });
 });
