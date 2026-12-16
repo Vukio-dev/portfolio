@@ -16,10 +16,19 @@ export const MILESTONE_CATEGORIES = [
 
 export type MilestoneCategory = (typeof MILESTONE_CATEGORIES)[number];
 
+export const CERTIFICATION_CATEGORIES = [
+  "language",
+  "course",
+  "technical",
+] as const;
+
+export type CertificationCategory = (typeof CERTIFICATION_CATEGORIES)[number];
+
 export type TechnologyId = string;
 export type MilestoneId = string;
 export type ActivityId = string;
 export type ProjectId = string;
+export type CertificationId = string;
 /** Spanish-format calendar period bound (`YYYY`, `MM-YYYY`, or `DD-MM-YYYY`). */
 export type IsoYearMonth = string;
 /** Closing period bound: a Spanish-format date (`YYYY`, `MM-YYYY`, `DD-MM-YYYY`) or `"ongoing"`. */
@@ -102,12 +111,27 @@ export interface Project {
   readonly featured: boolean;
 }
 
+export interface Certification {
+  readonly id: CertificationId;
+  readonly title: string;
+  readonly issuer: string;
+  readonly category: CertificationCategory;
+  readonly issuedDate: IsoYearMonth;
+  readonly summary: string;
+  readonly documentSrc?: string;
+  readonly credentialUrl?: string;
+  readonly milestoneId?: MilestoneId;
+  readonly technologyIds?: readonly TechnologyId[];
+  readonly featured: boolean;
+}
+
 export interface Portfolio {
   readonly vukio: Vukio;
   readonly technologies: readonly Technology[];
   readonly trajectory: Trajectory;
   readonly activities: readonly Activity[];
   readonly projects: readonly Project[];
+  readonly certifications: readonly Certification[];
 }
 
 export type PortfolioValidationResult =
@@ -120,6 +144,7 @@ export interface PortfolioCsvInput {
   readonly projects: string;
   readonly activities: string;
   readonly milestones: string;
+  readonly certifications: string;
 }
 
 function deepFreeze<T extends object>(value: T): T {
@@ -353,6 +378,36 @@ function validateAssetOrDirectUrl(
   }
 
   validateDirectHttpUrl(ownerLabel, fieldLabel, trimmed, errors);
+}
+
+const CERTIFICATION_DOCUMENT_PREFIX = "/certifications/";
+
+function validateCertificationDocumentSrc(
+  ownerLabel: string,
+  raw: string,
+  errors: string[],
+): void {
+  const hasValidStructure =
+    raw.startsWith(CERTIFICATION_DOCUMENT_PREFIX) &&
+    raw.endsWith(".pdf") &&
+    !/\s/.test(raw) &&
+    !raw.includes("//") &&
+    raw
+      .slice(CERTIFICATION_DOCUMENT_PREFIX.length)
+      .split("/")
+      .every(
+        (segment) =>
+          segment.length > 0 &&
+          segment !== "." &&
+          segment !== ".." &&
+          segment !== ".pdf",
+      );
+
+  if (!hasValidStructure) {
+    errors.push(
+      `${ownerLabel} documentSrc "${raw}" must be a clean root-relative "/certifications/*.pdf" path without whitespace or traversal segments.`,
+    );
+  }
 }
 
 export function createPortfolio(input: Portfolio): PortfolioValidationResult {
@@ -595,6 +650,103 @@ export function createPortfolio(input: Portfolio): PortfolioValidationResult {
     );
   }
 
+  const certificationIds = new Set<CertificationId>();
+  let previousCertification: {
+    readonly id: CertificationId;
+    readonly issuedBound: number;
+  } | null = null;
+  for (const cert of input.certifications) {
+    if (!cert.id.trim() || !cert.title.trim()) {
+      errors.push("Every Certification requires a non-empty id and title.");
+    }
+    if (!cert.issuer.trim()) {
+      errors.push(`Certification "${cert.id}" requires a non-empty issuer.`);
+    }
+    if (!cert.summary.trim()) {
+      errors.push(`Certification "${cert.id}" requires a non-empty summary.`);
+    }
+    if (!CERTIFICATION_CATEGORIES.includes(cert.category)) {
+      errors.push(
+        `Certification "${cert.id}" has invalid category "${cert.category}".`,
+      );
+    }
+    if (typeof cert.featured !== "boolean") {
+      errors.push(
+        `Certification "${cert.id}" requires a boolean featured flag.`,
+      );
+    }
+    if (cert.id.trim()) {
+      if (certificationIds.has(cert.id)) {
+        errors.push(`Duplicate Certification id "${cert.id}".`);
+      }
+      certificationIds.add(cert.id);
+    }
+
+    const issuedBound = parseDateBound(cert.issuedDate, "start");
+    if (issuedBound === null) {
+      errors.push(
+        `Certification "${cert.id}" requires a valid issuedDate (YYYY, MM-YYYY, or DD-MM-YYYY).`,
+      );
+    } else if (
+      previousCertification !== null &&
+      issuedBound > previousCertification.issuedBound
+    ) {
+      errors.push(
+        `Portfolio Certifications must be ordered in reverse-chronological order by issuedDate descending: "${cert.id}" cannot follow "${previousCertification.id}".`,
+      );
+    } else {
+      previousCertification = { id: cert.id, issuedBound };
+    }
+
+    if (cert.documentSrc !== undefined) {
+      validateCertificationDocumentSrc(
+        `Certification "${cert.id}"`,
+        cert.documentSrc,
+        errors,
+      );
+    }
+
+    validateDirectHttpUrl(
+      `Certification "${cert.id}"`,
+      "credentialUrl",
+      cert.credentialUrl,
+      errors,
+    );
+
+    if (
+      cert.milestoneId !== undefined &&
+      !milestoneIds.has(cert.milestoneId)
+    ) {
+      errors.push(
+        `Certification "${cert.id}" references unknown Milestone "${cert.milestoneId}".`,
+      );
+    }
+
+    if (cert.technologyIds !== undefined) {
+      const seenCertTechIds = new Set<TechnologyId>();
+      for (const techId of cert.technologyIds) {
+        if (!techId.trim() || techId !== techId.trim()) {
+          errors.push(
+            `Certification "${cert.id}" contains an empty or untrimmed Technology id "${techId}".`,
+          );
+          continue;
+        }
+        if (seenCertTechIds.has(techId)) {
+          errors.push(
+            `Certification "${cert.id}" contains duplicate Technology id "${techId}".`,
+          );
+          continue;
+        }
+        seenCertTechIds.add(techId);
+        if (!technologyIds.has(techId)) {
+          errors.push(
+            `Certification "${cert.id}" references unknown Technology "${techId}".`,
+          );
+        }
+      }
+    }
+  }
+
   if (errors.length > 0) {
     return { ok: false, errors: Object.freeze(errors) };
   }
@@ -658,6 +810,20 @@ const MILESTONES_CSV_COLUMNS = [
   "startDate",
   "endDate",
   "summary",
+  "featured",
+] as const;
+
+const CERTIFICATIONS_CSV_COLUMNS = [
+  "id",
+  "title",
+  "issuer",
+  "category",
+  "issuedDate",
+  "summary",
+  "documentSrc",
+  "credentialUrl",
+  "milestoneId",
+  "technologyIds",
   "featured",
 ] as const;
 
@@ -792,6 +958,7 @@ function parseCsvTable<TColumn extends string>(
   tableName: string,
   expectedColumns: readonly TColumn[],
   errors: string[],
+  requireExactOrder = false,
 ): Record<TColumn, string>[] | null {
   const records = parseCsvRecords(source, tableName, errors);
   if (records === null || records.length === 0) {
@@ -814,6 +981,12 @@ function parseCsvTable<TColumn extends string>(
     if (!expectedSet.has(colName) || indexByColumn.has(colName as TColumn)) {
       errors.push(
         `${tableName} CSV header must contain exact unique columns: ${expectedColumns.join(", ")}.`,
+      );
+      return null;
+    }
+    if (requireExactOrder && colName !== expectedColumns[colIdx]) {
+      errors.push(
+        `${tableName} CSV header must match exact column order: ${expectedColumns.join(", ")}.`,
       );
       return null;
     }
@@ -907,6 +1080,30 @@ function sortReverseChronologically<
   return decorated.map((entry) => entry.item);
 }
 
+function sortCertificationsReverseChronologically(
+  items: readonly Certification[],
+): Certification[] {
+  const decorated = items.map((item, rowIndex) => ({
+    item,
+    rowIndex,
+    issuedBound: parseDateBound(item.issuedDate, "start"),
+  }));
+
+  decorated.sort((a, b) => {
+    if (a.issuedBound !== null && b.issuedBound !== null) {
+      const diff = b.issuedBound - a.issuedBound;
+      if (diff !== 0) return diff;
+    } else if (a.issuedBound !== null && b.issuedBound === null) {
+      return -1;
+    } else if (a.issuedBound === null && b.issuedBound !== null) {
+      return 1;
+    }
+    return a.rowIndex - b.rowIndex;
+  });
+
+  return decorated.map((entry) => entry.item);
+}
+
 export function createPortfolioFromCsv(
   input: PortfolioCsvInput,
 ): PortfolioValidationResult {
@@ -942,6 +1139,13 @@ export function createPortfolioFromCsv(
     MILESTONES_CSV_COLUMNS,
     csvErrors,
   );
+  const certificationRows = parseCsvTable(
+    input.certifications,
+    "certifications",
+    CERTIFICATIONS_CSV_COLUMNS,
+    csvErrors,
+    true,
+  );
 
   if (profileRows !== null && profileRows.length !== 1) {
     csvErrors.push(
@@ -955,7 +1159,8 @@ export function createPortfolioFromCsv(
     technologyRows === null ||
     projectRows === null ||
     activityRows === null ||
-    milestoneRows === null
+    milestoneRows === null ||
+    certificationRows === null
   ) {
     return { ok: false, errors: Object.freeze(csvErrors) };
   }
@@ -1035,6 +1240,30 @@ export function createPortfolioFromCsv(
     ),
   }));
 
+  const certifications: Certification[] = certificationRows.map((row) => ({
+    id: row.id.trim(),
+    title: row.title,
+    issuer: row.issuer,
+    category: row.category.trim() as CertificationCategory,
+    issuedDate: row.issuedDate.trim(),
+    summary: row.summary,
+    documentSrc: optionalCsvField(row.documentSrc),
+    credentialUrl: optionalCsvField(row.credentialUrl),
+    milestoneId: optionalCsvField(row.milestoneId.trim()),
+    technologyIds: parsePipeIds(
+      row.technologyIds,
+      "Certification",
+      row.id.trim(),
+      csvErrors,
+    ),
+    featured: parseFeaturedFlag(
+      row.featured,
+      "Certification",
+      row.id.trim(),
+      csvErrors,
+    ),
+  }));
+
   const domainResult = createPortfolio({
     vukio: {
       fullName: profile.fullName,
@@ -1051,6 +1280,7 @@ export function createPortfolioFromCsv(
     trajectory: { milestones: sortReverseChronologically(milestones) },
     activities: sortReverseChronologically(activities),
     projects: sortReverseChronologically(projects),
+    certifications: sortCertificationsReverseChronologically(certifications),
   });
 
   if (csvErrors.length > 0) {

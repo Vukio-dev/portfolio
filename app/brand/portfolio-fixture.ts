@@ -195,6 +195,45 @@ const validatedSpecimenPortfolio = createPortfolio({
       featured: false,
     },
   ],
+  certifications: [
+    {
+      id: "specimen-aptis-c1",
+      title: "Aptis ESOL International — Nivel C1",
+      issuer: "British Council",
+      category: "language",
+      issuedDate: "11-12-2026",
+      summary:
+        "Acreditación oficial British Council Aptis Level 2 Certificate in ESOL International (MCER/CEFR C1). Nivel C1 global, con comprensión oral y lectora en C1.",
+      featured: true,
+    },
+    {
+      id: "specimen-k8s-admin",
+      title: "Administración declarativa de clústeres Kubernetes",
+      issuer: "Linux Foundation",
+      category: "technical",
+      issuedDate: "06-2025",
+      summary:
+        "Acreditación práctica en operación de planos de control, redes de contenedores y políticas de seguridad sobre clústeres Linux.",
+      documentSrc: "/certifications/specimen-k8s-admin.pdf",
+      credentialUrl:
+        "https://trainingportal.linuxfoundation.org/verify/specimen-cka",
+      milestoneId: "aula-software-libre",
+      technologyIds: ["kubernetes", "linux"],
+      featured: true,
+    },
+    {
+      id: "specimen-rust-systems",
+      title: "Sistemas concurrentes y seguridad de memoria en Rust",
+      issuer: "Universidad de Córdoba (UCO)",
+      category: "course",
+      issuedDate: "02-2025",
+      summary:
+        "Curso reglado con diploma en diseño de utilidades de sistemas, concurrencia sin carreras de datos y perfilado en Linux.",
+      milestoneId: "uco-ingenieria-informatica",
+      technologyIds: ["rust", "linux"],
+      featured: false,
+    },
+  ],
 });
 
 if (!validatedSpecimenPortfolio.ok) {

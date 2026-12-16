@@ -11,6 +11,7 @@ import { Button } from "@/components/ui/button";
 import { SectionHeader } from "@/components/ui/section-header";
 import type { Portfolio } from "@/domain/portfolio";
 import { ActivityCard } from "./activity-card";
+import { CertificationCard } from "./certification-card";
 import { HomelabArchitectureDiagram } from "./homelab-architecture-diagram";
 import { MilestoneCard } from "./milestone-card";
 import { ProjectCard } from "./project-card";
@@ -136,8 +137,10 @@ export function PortfolioSections({
   const projectsDisclosure = useDisclosure();
   const activitiesDisclosure = useDisclosure();
   const trajectoryDisclosure = useDisclosure();
+  const certificationsDisclosure = useDisclosure();
 
-  const { technologies, projects, activities, trajectory } = portfolio;
+  const { technologies, projects, activities, trajectory, certifications } =
+    portfolio;
   const technologyById = new Map(technologies.map((tech) => [tech.id, tech]));
   const milestoneById = new Map(
     trajectory.milestones.map((milestone) => [milestone.id, milestone]),
@@ -161,6 +164,13 @@ export function PortfolioSections({
   const visibleMilestones = trajectoryDisclosure.showAll
     ? trajectory.milestones
     : trajectory.milestones.filter((milestone) => milestone.featured);
+
+  const archivedCertifications = certifications.filter(
+    (certification) => !certification.featured,
+  );
+  const visibleCertifications = certificationsDisclosure.showAll
+    ? certifications
+    : certifications.filter((certification) => certification.featured);
 
   const phaseFor = (
     featured: boolean,
@@ -298,6 +308,56 @@ export function PortfolioSections({
             controlsId="trayectoria-list"
             headingId="trayectoria-heading"
             onToggle={trajectoryDisclosure.toggle}
+          />
+        ) : null}
+      </section>
+
+      <section
+        id="certificaciones"
+        aria-labelledby="certificaciones-heading"
+        className="flex scroll-mt-36 flex-col gap-8 sm:scroll-mt-28"
+      >
+        <SectionHeader
+          eyebrow="04 · Certificaciones"
+          title="Certificaciones y acreditaciones"
+          headingId="certificaciones-heading"
+          description="Acreditaciones oficiales de idiomas, certificaciones técnicas y cursos reglados con diploma."
+        />
+
+        <div
+          id="certificaciones-list"
+          className={
+            visibleCertifications.length > 1
+              ? "grid grid-cols-1 gap-5 md:grid-cols-2"
+              : "grid grid-cols-1 gap-5"
+          }
+        >
+          {visibleCertifications.map((certification) => (
+            <Reveal
+              key={certification.id}
+              phase={phaseFor(certification.featured, certificationsDisclosure)}
+              order={archivedCertifications.indexOf(certification)}
+            >
+              <CertificationCard
+                certification={certification}
+                technologyById={technologyById}
+                linkedMilestone={
+                  certification.milestoneId
+                    ? milestoneById.get(certification.milestoneId)
+                    : undefined
+                }
+              />
+            </Reveal>
+          ))}
+        </div>
+
+        {archivedCertifications.length > 0 ? (
+          <DisclosureToggle
+            total={certifications.length}
+            expanded={certificationsDisclosure.expanded}
+            controlsId="certificaciones-list"
+            headingId="certificaciones-heading"
+            onToggle={certificationsDisclosure.toggle}
           />
         ) : null}
       </section>

@@ -1,3 +1,5 @@
+import { existsSync, statSync } from "node:fs";
+import { join } from "node:path";
 import {
   fireEvent,
   render,
@@ -62,37 +64,51 @@ describe("/ production Portfolio route & CSV content tables (Seam 3)", () => {
       "CI/CD",
     ]);
 
-    expect(portfolio.projects.map((project) => project.title)).toEqual([
+    const featuredProjects = portfolio.projects.filter(
+      (project) => project.featured,
+    );
+    expect(portfolio.projects.length).toBeGreaterThanOrEqual(
+      featuredProjects.length,
+    );
+    expect(featuredProjects.map((project) => project.title)).toEqual([
       "K3s on RaspberryPi Homelab",
       "V-inder",
       "Zing",
     ]);
-    expect(portfolio.projects.map((p) => p.links.repositoryUrl)).toEqual([
+    expect(featuredProjects.map((p) => p.links.repositoryUrl)).toEqual([
       "https://github.com/Vukio-dev/k3sAndRpiSetup",
       "https://github.com/Vukio-dev/v_inder",
       "https://github.com/Vukio-dev/zing",
     ]);
 
-    expect(portfolio.activities).toHaveLength(2);
+    const featuredActivities = portfolio.activities.filter(
+      (activity) => activity.featured,
+    );
+    expect(portfolio.activities.length).toBeGreaterThan(
+      featuredActivities.length,
+    );
+    expect(featuredActivities).toHaveLength(6);
     expect(
-      portfolio.activities.some((a) => /secretar/i.test(`${a.id} ${a.title} ${a.role}`)),
+      portfolio.activities.some((a) =>
+        /secretar/i.test(`${a.id} ${a.title} ${a.role}`),
+      ),
     ).toBe(false);
 
-    const aslActivity = portfolio.activities.find((a) =>
-      /Aula de Software Libre/i.test(a.organization),
+    const salmorejoViiiActivity = featuredActivities[0];
+    expect(salmorejoViiiActivity?.title).toBe(
+      "Organización del SalmorejoTech VIII",
     );
-    expect(aslActivity?.imageSrc).toBe("/dario-asl.jpg");
-    expect(aslActivity?.milestoneId).toBe("aula-software-libre-coordinador");
-    expect(aslActivity?.featured).toBe(true);
+    expect(salmorejoViiiActivity?.imageSrc).toBeUndefined();
+    expect(salmorejoViiiActivity?.startDate).toBe("2026");
+    expect(salmorejoViiiActivity?.endDate).toBe("ongoing");
+    expect(salmorejoViiiActivity?.featured).toBe(true);
 
-    const salmorejoActivity = portfolio.activities.find((a) =>
-      /SalmorejoTech 2026/i.test(a.title),
-    );
-    expect(salmorejoActivity).toBeDefined();
-    expect(salmorejoActivity?.imageSrc).toBeUndefined();
-    expect(salmorejoActivity?.startDate).toBe("2026");
-    expect(salmorejoActivity?.endDate).toBeUndefined();
-    expect(salmorejoActivity?.featured).toBe(true);
+    const photographedFeaturedActivities = featuredActivities.slice(1);
+    expect(photographedFeaturedActivities).toHaveLength(5);
+    for (const activity of photographedFeaturedActivities) {
+      expect(activity.imageSrc).toBeTruthy();
+      expect(activity.imageAlt).toBeTruthy();
+    }
 
     expect(
       portfolio.trajectory.milestones.map((m) => ({
@@ -180,6 +196,26 @@ describe("/ production Portfolio route & CSV content tables (Seam 3)", () => {
       ),
     ).toBe(false);
 
+    expect(portfolio.certifications).toEqual([
+      {
+        id: "aptis-esol-c1",
+        title: "Aptis ESOL International — Nivel C1",
+        issuer: "British Council",
+        category: "language",
+        issuedDate: "11-12-2026",
+        summary:
+          "Acreditación oficial British Council Aptis Level 2 Certificate in ESOL International (MCER/CEFR C1, regulada por Ofqual). Nivel C1 global, con comprensión oral y lectora en C1 y expresión oral y escrita en B2.",
+        documentSrc: undefined,
+        credentialUrl: undefined,
+        milestoneId: undefined,
+        technologyIds: [],
+        featured: true,
+      },
+    ]);
+    for (const cert of portfolio.certifications) {
+      expect(cert.summary).not.toMatch(/\b\d{8}[A-Z]\b/i);
+    }
+
     expect(portfolio).not.toBe(BRAND_SPECIMEN_PORTFOLIO);
     expect(BRAND_SPECIMEN_PORTFOLIO.projects).toHaveLength(5);
   });
@@ -196,13 +232,17 @@ describe("/ production Portfolio route & CSV content tables (Seam 3)", () => {
       scopedNav.getByRole("link", { name: /vukio\.dev/i }).getAttribute("href"),
     ).toBe("/");
 
-    const sectionLinks = ["Proyectos", "Actividades", "Trayectoria"].map(
-      (label) => scopedNav.getByRole("link", { name: label }),
-    );
+    const sectionLinks = [
+      "Proyectos",
+      "Actividades",
+      "Trayectoria",
+      "Certificaciones",
+    ].map((label) => scopedNav.getByRole("link", { name: label }));
     expect(sectionLinks.map((el) => el.getAttribute("href"))).toEqual([
       "#proyectos",
       "#actividades",
       "#trayectoria",
+      "#certificaciones",
     ]);
 
     expect(
@@ -227,6 +267,62 @@ describe("/ production Portfolio route & CSV content tables (Seam 3)", () => {
       );
       expect(href).not.toMatch(/^https?:\/\/(www\.)?github\.com\/[^/]+\/?$/i);
     }
+  });
+
+  test("raises primary Navbar inline links and mobile/tablet menu toggle breakpoint to lg, toggles dropdown with Escape and link click, and keeps public/certifications free of aptisC1.pdf", () => {
+    render(<Home />);
+
+    const nav = screen.getByRole("navigation", {
+      name: /Navegación principal/i,
+    });
+    const scopedNav = within(nav);
+
+    const inlineList = nav.querySelector("ul");
+    expect(inlineList).not.toBeNull();
+    const inlineClasses = inlineList!.className.split(/\s+/);
+    expect(inlineClasses).toContain("hidden");
+    expect(inlineClasses).toContain("lg:flex");
+    expect(inlineClasses).not.toContain("md:flex");
+
+    const menuButton = scopedNav.getByRole("button", { name: "Abrir menú" });
+    const buttonClasses = menuButton.className.split(/\s+/);
+    expect(buttonClasses).toContain("lg:hidden");
+    expect(buttonClasses).not.toContain("md:hidden");
+    expect(menuButton.getAttribute("aria-expanded")).toBe("false");
+
+    const menuId = menuButton.getAttribute("aria-controls");
+    expect(menuId).toBeTruthy();
+    expect(document.getElementById(menuId!)).toBeNull();
+
+    fireEvent.click(menuButton);
+    expect(menuButton.getAttribute("aria-expanded")).toBe("true");
+    expect(menuButton.getAttribute("aria-label")).toBe("Cerrar menú");
+
+    const dropdownPanel = document.getElementById(menuId!);
+    expect(dropdownPanel).not.toBeNull();
+    const panelClasses = dropdownPanel!.className.split(/\s+/);
+    expect(panelClasses).toContain("lg:hidden");
+    expect(panelClasses).not.toContain("md:hidden");
+
+    fireEvent.keyDown(document, { key: "Escape" });
+    expect(menuButton.getAttribute("aria-expanded")).toBe("false");
+    expect(document.getElementById(menuId!)).toBeNull();
+
+    fireEvent.click(menuButton);
+    const reopenedPanel = document.getElementById(menuId!);
+    expect(reopenedPanel).not.toBeNull();
+    fireEvent.click(
+      within(reopenedPanel!).getByRole("link", { name: "Proyectos" }),
+    );
+    expect(menuButton.getAttribute("aria-expanded")).toBe("false");
+    expect(document.getElementById(menuId!)).toBeNull();
+
+    expect(existsSync(join(process.cwd(), "public", "aptisC1.pdf"))).toBe(
+      false,
+    );
+    const certificationsDir = join(process.cwd(), "public", "certifications");
+    expect(existsSync(certificationsDir)).toBe(true);
+    expect(statSync(certificationsDir).isDirectory()).toBe(true);
   });
 
   test("renders the Vukio opening hero with concentric 24px - 4px = 20px portrait frame, Spanish bio and technical interests, Córdoba, España metadata, secondary Ver CV (PDF · EN) link, and edge-faded Technologies marquee", () => {
@@ -405,7 +501,7 @@ describe("/ production Portfolio route & CSV content tables (Seam 3)", () => {
 
     const vinderScoped = within(cards[1]!);
     expect(vinderScoped.getByText("Open-source")).toBeDefined();
-    expect(vinderScoped.getByText("2025 — presente")).toBeDefined();
+    expect(vinderScoped.getByText("2026 — presente")).toBeDefined();
     expect(vinderScoped.getByText("Rust")).toBeDefined();
     expect(vinderScoped.getByText("Dioxus")).toBeDefined();
     expect(
@@ -426,12 +522,15 @@ describe("/ production Portfolio route & CSV content tables (Seam 3)", () => {
         .getAttribute("href"),
     ).toBe("https://github.com/Vukio-dev/zing");
 
+    const portfolio = loadPortfolio();
     expect(
-      scoped.queryByRole("button", { name: /Ver todo|Mostrar destacados/i }),
-    ).toBeNull();
+      scoped.getByRole("button", {
+        name: `Ver todo (${portfolio.projects.length})`,
+      }),
+    ).toBeDefined();
   });
 
-  test("renders 02 · Actividades (#actividades) with concentric 28px - 16px = 12px photographed card and clean editorial card without placeholder frame for SalmorejoTech 2026", () => {
+  test("renders 02 · Actividades (#actividades) with leading editorial card for Organización del SalmorejoTech VIII and five concentric 28px - 16px = 12px photographed cards", () => {
     render(<Home />);
 
     const activitiesSection = screen.getByRole("region", {
@@ -442,14 +541,18 @@ describe("/ production Portfolio route & CSV content tables (Seam 3)", () => {
 
     const scoped = within(activitiesSection);
     const cards = scoped.getAllByRole("article");
-    expect(cards).toHaveLength(2);
+    expect(cards).toHaveLength(6);
 
     const titles = cards.map(
       (card) => within(card).getByRole("heading", { level: 3 }).textContent,
     );
     expect(titles).toEqual([
-      "Talleres de Linux y autoalojamiento",
-      "SalmorejoTech 2026",
+      "Organización del SalmorejoTech VIII",
+      "Curso de Ingeniería de Producto y Arquitectura Agéntica. IPAA",
+      "GitHub Dev Days",
+      "SalmorejoTech VII",
+      "SalmorejoTech VI",
+      "SalmorejoTech V",
     ]);
     expect(
       scoped.queryByRole("heading", {
@@ -457,70 +560,49 @@ describe("/ production Portfolio route & CSV content tables (Seam 3)", () => {
       }),
     ).toBeNull();
 
-    const aslCard = cards[0]!;
-    expect(aslCard.style.getPropertyValue("--surface-radius")).toBe("28px");
-    expect(aslCard.style.getPropertyValue("--surface-padding")).toBe("16px");
-    expect(aslCard.style.getPropertyValue("--surface-inner-radius")).toBe(
-      "12px",
-    );
-    expect(aslCard.getAttribute("data-media-side")).toBe("left");
-    const aslMediaFrame = aslCard.querySelector(".surface-inner");
-    const aslHeading = within(aslCard).getByRole("heading", { level: 3 });
-    expect(aslMediaFrame).not.toBeNull();
-    expect(aslMediaFrame!.className).toContain("aspect-[16/10]");
-    expect(
-      Boolean(
-        aslMediaFrame!.compareDocumentPosition(aslHeading) &
-          Node.DOCUMENT_POSITION_FOLLOWING,
-      ),
-    ).toBe(true);
-
-    const aslScoped = within(aslCard);
-    const aslPhoto = aslScoped.getByRole("img", {
-      name: /Darío Martínez Kostyuk en el Aula de Software Libre/i,
-    });
-    expect(aslPhoto.getAttribute("src")).toContain("dario-asl.jpg");
-    expect(aslScoped.getByText("Coordinador")).toBeDefined();
-    expect(
-      aslScoped.getByText("Aula de Software Libre · Universidad de Córdoba"),
-    ).toBeDefined();
-    expect(aslScoped.getAllByText("09-2023 — presente").length).toBeGreaterThan(
-      0,
-    );
-    expect(
-      aslScoped.getByText(/Hito: Coordinador en el Aula de Software Libre/i),
-    ).toBeDefined();
-    for (const techName of ["Linux", "Kubernetes", "Docker"]) {
-      expect(aslScoped.getByText(techName)).toBeDefined();
-    }
-    const aslActivityLink = aslScoped.getByRole("link", {
-      name: "Ver actividad: Talleres de Linux y autoalojamiento",
-    });
-    expect(aslActivityLink.getAttribute("href")).toBe(
-      "https://www.uco.es/aulasoftwarelibre",
-    );
-    expect(aslActivityLink.querySelector("svg")).toBeNull();
-
-    const salmorejoCard = cards[1]!;
-    const salmorejoScoped = within(salmorejoCard);
-    expect(salmorejoCard.style.getPropertyValue("--surface-radius")).toBe(
+    const editorialCard = cards[0]!;
+    const editorialScoped = within(editorialCard);
+    expect(editorialCard.style.getPropertyValue("--surface-radius")).toBe(
       "28px",
     );
-    expect(salmorejoCard.style.getPropertyValue("--surface-padding")).toBe(
+    expect(editorialCard.style.getPropertyValue("--surface-padding")).toBe(
       "20px",
     );
-    expect(salmorejoCard.getAttribute("data-media-side")).toBe("right");
-    expect(salmorejoCard.querySelectorAll("img")).toHaveLength(0);
-    expect(salmorejoCard.querySelector(".surface-inner")).toBeNull();
-    expect(salmorejoScoped.getByText("Coordinador general")).toBeDefined();
-    expect(salmorejoScoped.getByText("SalmorejoTech")).toBeDefined();
-    expect(salmorejoScoped.getByText("2026")).toBeDefined();
-    expect(salmorejoScoped.queryByText(/Hito:/i)).toBeNull();
+    expect(editorialCard.getAttribute("data-media-side")).toBe("left");
+    expect(editorialCard.querySelectorAll("img")).toHaveLength(0);
+    expect(editorialCard.querySelector(".surface-inner")).toBeNull();
+    expect(editorialScoped.getByText("Organización")).toBeDefined();
+    expect(editorialScoped.getByText("Aula de Software Libre · UCO")).toBeDefined();
+    expect(editorialScoped.getByText("2026 — presente")).toBeDefined();
     expect(
-      salmorejoScoped
-        .getByRole("link", { name: "Ver actividad: SalmorejoTech 2026" })
+      editorialScoped
+        .getByRole("link", {
+          name: "Ver actividad: Organización del SalmorejoTech VIII",
+        })
         .getAttribute("href"),
-    ).toBe("https://salmorejo.tech/2026");
+    ).toBe("https://salmorejo.tech/2027");
+
+    for (const [offset, card] of cards.slice(1).entries()) {
+      expect(card.style.getPropertyValue("--surface-radius")).toBe("28px");
+      expect(card.style.getPropertyValue("--surface-padding")).toBe("16px");
+      expect(card.style.getPropertyValue("--surface-inner-radius")).toBe(
+        "12px",
+      );
+      expect(card.getAttribute("data-media-side")).toBe(
+        offset % 2 === 0 ? "right" : "left",
+      );
+      const mediaFrame = card.querySelector(".surface-inner");
+      expect(mediaFrame).not.toBeNull();
+      expect(mediaFrame!.className).toContain("aspect-[16/10]");
+      expect(card.querySelectorAll("img")).toHaveLength(1);
+    }
+
+    const portfolio = loadPortfolio();
+    expect(
+      scoped.getByRole("button", {
+        name: `Ver todo (${portfolio.activities.length})`,
+      }),
+    ).toBeDefined();
   });
 
   test("renders 01 · Proyectos, 02 · Actividades, and 03 · Trayectoria in exact landmark order below the hero without duplicating SalmorejoTech 2026 in #trayectoria", () => {
@@ -534,10 +616,12 @@ describe("/ production Portfolio route & CSV content tables (Seam 3)", () => {
       "proyectos",
       "actividades",
       "trayectoria",
+      "certificaciones",
     ]);
     expect(regions[0]!.textContent).toContain("01 · Proyectos");
     expect(regions[1]!.textContent).toContain("02 · Actividades");
     expect(regions[2]!.textContent).toContain("03 · Trayectoria");
+    expect(regions[3]!.textContent).toContain("04 · Certificaciones");
     expect(
       Boolean(
         heroHeader.compareDocumentPosition(regions[0]!) &
@@ -588,19 +672,60 @@ describe("/ production Portfolio route & CSV content tables (Seam 3)", () => {
     ).toBeDefined();
     expect(aslSecretaryScoped.getByText("09-2024 — 09-2025")).toBeDefined();
 
+    const portfolio = loadPortfolio();
     expect(
-      within(regions[0]!).queryByRole("button", {
-        name: /Ver todo|Mostrar destacados/i,
+      within(regions[0]!).getByRole("button", {
+        name: `Ver todo (${portfolio.projects.length})`,
       }),
-    ).toBeNull();
-    expect(
-      within(regions[1]!).queryByRole("button", {
-        name: /Ver todo|Mostrar destacados/i,
-      }),
-    ).toBeNull();
-    expect(
-      scoped.getByRole("button", { name: "Ver todo (10)" }),
     ).toBeDefined();
+    expect(
+      within(regions[1]!).getByRole("button", {
+        name: `Ver todo (${portfolio.activities.length})`,
+      }),
+    ).toBeDefined();
+    expect(
+      scoped.getByRole("button", {
+        name: `Ver todo (${portfolio.trajectory.milestones.length})`,
+      }),
+    ).toBeDefined();
+
+    const certificationsSection = screen.getByRole("region", {
+      name: /Certificaciones/i,
+    });
+    expect(certificationsSection.getAttribute("id")).toBe("certificaciones");
+    expect(certificationsSection.textContent).not.toMatch(
+      /\blanguage\b|\bcourse\b|\btechnical\b/,
+    );
+
+    const certsList = certificationsSection.querySelector(
+      "#certificaciones-list",
+    );
+    expect(certsList).not.toBeNull();
+    const certsListClasses = certsList!.className.split(/\s+/);
+    expect(certsListClasses).toContain("grid");
+    expect(certsListClasses).toContain("grid-cols-1");
+    expect(certsListClasses).not.toContain("md:grid-cols-2");
+
+    const certsScoped = within(certificationsSection);
+    const certCards = certsScoped.getAllByRole("article");
+    expect(certCards).toHaveLength(1);
+
+    const aptisCard = certCards[0]!;
+    const aptisScoped = within(aptisCard);
+    expect(
+      aptisScoped.getByRole("heading", {
+        level: 3,
+        name: "Aptis ESOL International — Nivel C1",
+      }),
+    ).toBeDefined();
+    expect(aptisScoped.getByText("Idioma")).toBeDefined();
+    expect(aptisScoped.getByText("British Council")).toBeDefined();
+    expect(aptisScoped.getByText("11-12-2026")).toBeDefined();
+    expect(aptisCard.textContent).toContain("comprensión oral y lectora en C1");
+    expect(aptisCard.textContent).not.toContain("177/200");
+    expect(aptisCard.textContent).not.toMatch(/\b\d{8}[A-Z]\b/i);
+    expect(aptisScoped.queryAllByRole("link")).toHaveLength(0);
+    expect(aptisCard.querySelector("footer")).toBeNull();
   });
 
   test("supports inline Ver todo (N) disclosure across all three sections, recomputes visible Activity alternation when a mid-sequence item expands, preserves ADR 0001 channel rules, and omits the toggle when all items are featured", async () => {
@@ -699,6 +824,7 @@ describe("/ production Portfolio route & CSV content tables (Seam 3)", () => {
           featured: false,
         },
       ],
+      certifications: base.certifications,
     });
     expect(archiveResult.ok).toBe(true);
     if (!archiveResult.ok) return;
@@ -844,5 +970,183 @@ describe("/ production Portfolio route & CSV content tables (Seam 3)", () => {
     );
     expect(allFeaturedActivities.getAllByRole("article")).toHaveLength(3);
     expect(allFeaturedActivities.queryByRole("button")).toBeNull();
+  });
+
+  test("renders 04 · Certificaciones with adaptive 1-vs-2+ grid, all three Spanish category labels, optional Milestone and Technology attribution, conditional PDF/verification proof links, and featured disclosure toggling", async () => {
+    const base = loadPortfolio();
+    const archiveResult = createPortfolio({
+      vukio: base.vukio,
+      technologies: base.technologies,
+      trajectory: {
+        milestones: [
+          {
+            id: "uco-grado",
+            title: "Grado en Ingeniería Informática",
+            organization: "Universidad de Córdoba (UCO)",
+            category: "academic",
+            startDate: "09-2023",
+            endDate: "ongoing",
+            summary: "Formación universitaria en computación y sistemas.",
+            featured: true,
+          },
+        ],
+      },
+      activities: [],
+      projects: [],
+      certifications: [
+        {
+          id: "aptis-esol-c1",
+          title: "Aptis ESOL International — Nivel C1",
+          issuer: "British Council",
+          category: "language",
+          issuedDate: "11-12-2026",
+          summary: "Acreditación oficial CEFR C1 sin enlaces públicos.",
+          featured: true,
+        },
+        {
+          id: "cka-2026",
+          title: "Certified Kubernetes Administrator",
+          issuer: "Linux Foundation",
+          category: "technical",
+          issuedDate: "06-2026",
+          summary: "Operación y resolución de incidencias en clústeres.",
+          documentSrc: "/certifications/cka-2026.pdf",
+          credentialUrl: "https://trainingportal.linuxfoundation.org/verify/cka",
+          milestoneId: "uco-grado",
+          technologyIds: ["kubernetes", "linux"],
+          featured: false,
+        },
+        {
+          id: "rust-systems-course",
+          title: "Curso avanzado de programación de sistemas en Rust",
+          issuer: "Universidad de Córdoba",
+          category: "course",
+          issuedDate: "02-2025",
+          summary: "Diploma reglado en concurrencia y memoria segura.",
+          documentSrc: "/certifications/rust-systems.pdf",
+          technologyIds: ["rust"],
+          featured: false,
+        },
+      ],
+    });
+    expect(archiveResult.ok).toBe(true);
+    if (!archiveResult.ok) return;
+
+    const firstRender = render(
+      <PortfolioSections portfolio={archiveResult.portfolio} />,
+    );
+
+    const certsSection = screen.getByRole("region", {
+      name: /Certificaciones/i,
+    });
+    const scoped = within(certsSection);
+    const list = certsSection.querySelector("#certificaciones-list");
+    expect(list).not.toBeNull();
+
+    // 1 visible featured card -> single-column full-width, no footer border
+    expect(scoped.getAllByRole("article")).toHaveLength(1);
+    expect(list!.className.split(/\s+/)).toContain("grid-cols-1");
+    expect(list!.className.split(/\s+/)).not.toContain("md:grid-cols-2");
+
+    const aptisCard = scoped.getAllByRole("article")[0]!;
+    expect(aptisCard.querySelector(".border-t")).toBeNull();
+    expect(within(aptisCard).queryAllByRole("link")).toHaveLength(0);
+    expect(within(aptisCard).queryByText(/Hito:/i)).toBeNull();
+
+    const toggle = scoped.getByRole("button", {
+      name: "Ver todo (3)",
+      description: "Certificaciones y acreditaciones",
+    });
+    expect(toggle.getAttribute("aria-expanded")).toBe("false");
+    expect(toggle.getAttribute("aria-controls")).toBe("certificaciones-list");
+
+    // Expand -> 3 visible cards, adaptive md:grid-cols-2 activates
+    fireEvent.click(toggle);
+    expect(
+      scoped
+        .getByRole("button", { name: "Mostrar destacados" })
+        .getAttribute("aria-expanded"),
+    ).toBe("true");
+    expect(list!.className.split(/\s+/)).toContain("md:grid-cols-2");
+
+    const expandedCards = scoped.getAllByRole("article");
+    expect(expandedCards).toHaveLength(3);
+    expect(scoped.getByText("Idioma")).toBeDefined();
+    expect(scoped.getByText("Certificación técnica")).toBeDefined();
+    expect(scoped.getByText("Curso")).toBeDefined();
+
+    // Technical card with Milestone, Technologies, PDF, and verification URL
+    const ckaCard = expandedCards[1]!;
+    const ckaScoped = within(ckaCard);
+    expect(ckaCard.querySelector(".border-t")).not.toBeNull();
+    expect(
+      ckaScoped.getByText("Hito: Grado en Ingeniería Informática"),
+    ).toBeDefined();
+    expect(ckaScoped.getByText("Kubernetes")).toBeDefined();
+    expect(ckaScoped.getByText("Linux")).toBeDefined();
+
+    const ckaPdfLink = ckaScoped.getByRole("link", {
+      name: "Ver certificado (PDF) de Certified Kubernetes Administrator",
+    });
+    expect(ckaPdfLink.textContent).toBe("Ver certificado (PDF)");
+    expect(ckaPdfLink.getAttribute("href")).toBe("/certifications/cka-2026.pdf");
+    expect(ckaPdfLink.getAttribute("target")).toBe("_blank");
+    expect(ckaPdfLink.getAttribute("rel")).toBe("noopener noreferrer");
+
+    const ckaVerifyLink = ckaScoped.getByRole("link", {
+      name: "Verificar credencial de Certified Kubernetes Administrator",
+    });
+    expect(ckaVerifyLink.textContent).toBe("Verificar credencial");
+    expect(ckaVerifyLink.getAttribute("href")).toBe(
+      "https://trainingportal.linuxfoundation.org/verify/cka",
+    );
+    expect(ckaVerifyLink.getAttribute("target")).toBe("_blank");
+    expect(ckaVerifyLink.getAttribute("rel")).toBe("noopener noreferrer");
+
+    // Course card with PDF and Technology but no verification URL or Milestone
+    const courseCard = expandedCards[2]!;
+    const courseScoped = within(courseCard);
+    expect(courseScoped.getByText("Rust")).toBeDefined();
+    expect(courseScoped.queryByText(/Hito:/i)).toBeNull();
+    expect(
+      courseScoped.getByRole("link", {
+        name: "Ver certificado (PDF) de Curso avanzado de programación de sistemas en Rust",
+      }),
+    ).toBeDefined();
+    expect(
+      courseScoped.queryByRole("link", { name: /Verificar credencial/i }),
+    ).toBeNull();
+
+    // Collapse back to 1 visible featured card -> md:grid-cols-2 removed
+    fireEvent.click(scoped.getByRole("button", { name: "Mostrar destacados" }));
+    await waitFor(() => {
+      expect(scoped.getAllByRole("article")).toHaveLength(1);
+    });
+    expect(list!.className.split(/\s+/)).not.toContain("md:grid-cols-2");
+
+    firstRender.unmount();
+
+    // All featured (2+ cards) -> md:grid-cols-2 immediately and disclosure button omitted
+    const allFeaturedResult = createPortfolio({
+      ...archiveResult.portfolio,
+      certifications: archiveResult.portfolio.certifications
+        .slice(0, 2)
+        .map((certification) => ({ ...certification, featured: true })),
+    });
+    expect(allFeaturedResult.ok).toBe(true);
+    if (!allFeaturedResult.ok) return;
+
+    render(<PortfolioSections portfolio={allFeaturedResult.portfolio} />);
+    const allFeaturedSection = screen.getByRole("region", {
+      name: /Certificaciones/i,
+    });
+    const allFeaturedScoped = within(allFeaturedSection);
+    expect(allFeaturedScoped.getAllByRole("article")).toHaveLength(2);
+    expect(
+      allFeaturedSection
+        .querySelector("#certificaciones-list")!
+        .className.split(/\s+/),
+    ).toContain("md:grid-cols-2");
+    expect(allFeaturedScoped.queryByRole("button")).toBeNull();
   });
 });

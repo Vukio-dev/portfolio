@@ -19,6 +19,7 @@ export function loadPortfolio(): Portfolio {
     projects: readCsvFile("projects.csv"),
     activities: readCsvFile("activities.csv"),
     milestones: readCsvFile("milestones.csv"),
+    certifications: readCsvFile("certifications.csv"),
   });
 
   if (!result.ok) {
