@@ -5,11 +5,6 @@ export const ensureStatic = "navigation";
 
 export const metadata: Metadata = {
   metadataBase: new URL("https://vukio.dev"),
-  title: {
-    default:
-      "Darío Martínez Kostyuk (Vukio) — Ingeniería Informática, Rust, Kubernetes y Linux",
-    template: "%s | Darío Martínez Kostyuk (Vukio)",
-  },
   authors: [{ name: "Darío Martínez Kostyuk", url: "https://vukio.dev" }],
   creator: "Darío Martínez Kostyuk (Vukio)",
 };

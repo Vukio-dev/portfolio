@@ -30,7 +30,7 @@ import {
 } from "./specimen-catalog";
 
 export const metadata: Metadata = {
-  title: "Espécimen de Marca",
+  title: "Espécimen de Marca | Darío Martínez Kostyuk (Vukio)",
   description:
     "Sistema de diseño botánico dual en OKLCH, tipografía fluida y geometría concéntrica de Darío Martínez Kostyuk (vukio.dev).",
   alternates: {

@@ -667,6 +667,9 @@ describe("/brand living specimen (Seam 1)", () => {
     expect(brandLayoutMetadata.metadataBase?.toString()).toBe(
       "https://vukio.dev/",
     );
+    expect(brandPageMetadata.title).toBe(
+      "Espécimen de Marca | Darío Martínez Kostyuk (Vukio)",
+    );
     expect(brandPageMetadata.alternates?.canonical).toBe("/brand");
 
     const html = renderToStaticMarkup(

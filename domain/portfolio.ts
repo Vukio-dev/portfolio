@@ -1,10 +1,3 @@
-export {
-  DEFAULT_LOCALE,
-  isLocale,
-  SUPPORTED_LOCALES,
-  type Locale,
-} from "./locale";
-
 export const PROJECT_STATUSES = [
   "self-hosted",
   "open-source",

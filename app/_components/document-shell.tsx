@@ -1,5 +1,6 @@
 import { Red_Hat_Display, Red_Hat_Mono } from "next/font/google";
 import { AmbientBackdrop } from "@/components/ui/ambient-backdrop";
+import type { Locale } from "@/domain/locale";
 import "@/app/globals.css";
 
 const redHatDisplay = Red_Hat_Display({
@@ -20,7 +21,7 @@ export function DocumentShell({
   lang,
   children,
 }: {
-  lang: string;
+  lang: Locale;
   children: React.ReactNode;
 }) {
   return (
