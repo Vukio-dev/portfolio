@@ -1,5 +1,9 @@
+import { AsyncLocalStorage } from "node:async_hooks";
+import type {} from "next/server";
 import { cleanup } from "@testing-library/react";
 import { afterEach, vi } from "vitest";
+
+globalThis.AsyncLocalStorage ??= AsyncLocalStorage;
 
 vi.mock("next/font/google", () => ({
   Red_Hat_Display: ({ variable }: { variable: string }) => ({
