@@ -217,7 +217,16 @@ describe("/brand living specimen (Seam 1)", () => {
     });
     const scoped = within(nav);
 
-    expect(scoped.getByRole("link", { name: /vukio\.dev/i })).toBeDefined();
+    const brandLink = scoped.getByRole("link", { name: /vukio\.dev/i });
+    expect(brandLink.getAttribute("href")).toBe("/");
+
+    expect(
+      scoped.getByRole("button", { name: "Abrir menú" }),
+    ).toBeDefined();
+    expect(scoped.queryByRole("link", { name: /^(ES|EN)$/ })).toBeNull();
+    expect(
+      scoped.queryByRole("group", { name: /idioma|language/i }),
+    ).toBeNull();
 
     expect(
       scoped.getByRole("link", { name: "Proyectos" }).getAttribute("href"),

@@ -6,6 +6,7 @@ import {
   useRef,
   useState,
   type ComponentPropsWithoutRef,
+  type ReactNode,
 } from "react";
 import Link from "next/link";
 import { BrandMark } from "@/components/ui/brand-mark";
@@ -26,6 +27,10 @@ export interface NavbarCta {
 export interface NavbarProps extends ComponentPropsWithoutRef<"nav"> {
   brandHref?: string;
   navAriaLabel?: string;
+  openMenuLabel?: string;
+  closeMenuLabel?: string;
+  themeToggleLabel?: string;
+  controls?: ReactNode;
   items: readonly NavItem[];
   cta?: NavbarCta;
 }
@@ -39,6 +44,10 @@ const linkClassName =
 export function Navbar({
   brandHref = "/",
   navAriaLabel = "Navegación principal",
+  openMenuLabel = "Abrir menú",
+  closeMenuLabel = "Cerrar menú",
+  themeToggleLabel,
+  controls,
   items,
   cta,
   className = "",
@@ -99,7 +108,8 @@ export function Navbar({
       </ul>
 
       <div className="flex shrink-0 items-center gap-2">
-        <ThemeToggle />
+        {controls}
+        <ThemeToggle label={themeToggleLabel} />
         {cta ? (
           <Button
             variant="primary-radial"
@@ -117,7 +127,7 @@ export function Navbar({
             type="button"
             aria-expanded={open}
             aria-controls={menuId}
-            aria-label={open ? "Cerrar menú" : "Abrir menú"}
+            aria-label={open ? closeMenuLabel : openMenuLabel}
             onClick={() => setOpen((value) => !value)}
             className="inline-flex size-9 shrink-0 items-center justify-center rounded-[10px] text-foreground transition-[background-color,transform] duration-150 ease-brand hover:bg-accent-soft active:scale-[0.97] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring-focus motion-reduce:transition-none motion-reduce:active:scale-100 lg:hidden"
           >
