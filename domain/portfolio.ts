@@ -324,14 +324,88 @@ function validatePeriodAndOrder(
   return current;
 }
 
+type MonthAbbreviations = readonly [
+  string,
+  string,
+  string,
+  string,
+  string,
+  string,
+  string,
+  string,
+  string,
+  string,
+  string,
+  string,
+];
+
+const ABBREVIATED_MONTHS: Readonly<Record<Locale, MonthAbbreviations>> = {
+  es: [
+    "ene",
+    "feb",
+    "mar",
+    "abr",
+    "may",
+    "jun",
+    "jul",
+    "ago",
+    "sep",
+    "oct",
+    "nov",
+    "dic",
+  ],
+  en: [
+    "Jan",
+    "Feb",
+    "Mar",
+    "Apr",
+    "May",
+    "Jun",
+    "Jul",
+    "Aug",
+    "Sep",
+    "Oct",
+    "Nov",
+    "Dec",
+  ],
+};
+
+const ONGOING_LABELS: Readonly<Record<Locale, string>> = {
+  es: "presente",
+  en: "present",
+};
+
+export function formatDate(
+  rawDate: IsoYearMonth,
+  locale: Locale = "es",
+): string {
+  const trimmed = rawDate.trim();
+  const match = PERIOD_PATTERN.exec(trimmed);
+  if (!match) return trimmed;
+
+  const year = Number(match[3]);
+  if (!match[2]) return match[3];
+
+  const month = Number(match[2]);
+  const monthLabel = ABBREVIATED_MONTHS[locale][month - 1];
+  if (!match[1]) return `${monthLabel} ${match[3]}`;
+
+  const day = Number(match[1]);
+  if (day > daysInMonth(year, month)) return trimmed;
+
+  return `${day} ${monthLabel} ${match[3]}`;
+}
+
 export function formatPeriod(
   startDate: IsoYearMonth,
   endDate?: PeriodEnd,
+  locale: Locale = "es",
 ): string {
-  const start = startDate.trim();
+  const start = formatDate(startDate, locale);
   if (endDate === undefined) return start;
-  if (endDate === "ongoing") return `${start} — presente`;
-  return `${start} — ${endDate.trim()}`;
+  const trimmedEnd = endDate.trim();
+  if (trimmedEnd === "ongoing") return `${start} — ${ONGOING_LABELS[locale]}`;
+  return `${start} — ${formatDate(trimmedEnd, locale)}`;
 }
 
 function isLinktreeHost(hostname: string): boolean {

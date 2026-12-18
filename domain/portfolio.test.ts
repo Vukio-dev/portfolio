@@ -4,6 +4,7 @@ import {
   CERTIFICATION_CATEGORIES,
   createPortfolio,
   createPortfoliosFromCsv,
+  formatDate,
   formatPeriod,
   type Portfolio,
   type PortfolioCsvInput,
@@ -537,10 +538,96 @@ describe("Portfolio domain validator/constructor (Seam 2)", () => {
     }
   });
 
-  test("formats Spanish display periods for single-point dates, ongoing spans, and closed ISO ranges", () => {
+  test("formats single dates and periods with locale-aware abbreviated months and ongoing labels across es and en", () => {
+    expect(formatDate("2026")).toBe("2026");
+    expect(formatDate("2026", "es")).toBe("2026");
+    expect(formatDate("2026", "en")).toBe("2026");
+
+    const allMonths = [
+      "01-2024",
+      "02-2024",
+      "03-2024",
+      "04-2024",
+      "05-2024",
+      "06-2024",
+      "07-2024",
+      "08-2024",
+      "09-2024",
+      "10-2024",
+      "11-2024",
+      "12-2024",
+    ];
+    const expectedEsMonths = [
+      "ene 2024",
+      "feb 2024",
+      "mar 2024",
+      "abr 2024",
+      "may 2024",
+      "jun 2024",
+      "jul 2024",
+      "ago 2024",
+      "sep 2024",
+      "oct 2024",
+      "nov 2024",
+      "dic 2024",
+    ];
+    const expectedEnMonths = [
+      "Jan 2024",
+      "Feb 2024",
+      "Mar 2024",
+      "Apr 2024",
+      "May 2024",
+      "Jun 2024",
+      "Jul 2024",
+      "Aug 2024",
+      "Sep 2024",
+      "Oct 2024",
+      "Nov 2024",
+      "Dec 2024",
+    ];
+    expect(allMonths.map((date) => formatDate(date))).toEqual(expectedEsMonths);
+    expect(allMonths.map((date) => formatDate(date, "es"))).toEqual(
+      expectedEsMonths,
+    );
+    expect(allMonths.map((date) => formatDate(date, "en"))).toEqual(
+      expectedEnMonths,
+    );
+
+    expect(formatDate("09-10-2023")).toBe("9 oct 2023");
+    expect(formatDate("09-10-2023", "es")).toBe("9 oct 2023");
+    expect(formatDate("09-10-2023", "en")).toBe("9 Oct 2023");
+    expect(formatDate("11-12-2026")).toBe("11 dic 2026");
+    expect(formatDate("11-12-2026", "es")).toBe("11 dic 2026");
+    expect(formatDate("11-12-2026", "en")).toBe("11 Dec 2026");
+    expect(formatDate("29-02-2024", "es")).toBe("29 feb 2024");
+    expect(formatDate("29-02-2024", "en")).toBe("29 Feb 2024");
+    expect(formatDate(" 06-11-2026 ", "es")).toBe("6 nov 2026");
+    expect(formatDate(" 06-11-2026 ", "en")).toBe("6 Nov 2026");
+    expect(formatDate("31-02-2024")).toBe("31-02-2024");
+
     expect(formatPeriod("2026")).toBe("2026");
-    expect(formatPeriod("09-2023", "ongoing")).toBe("09-2023 — presente");
-    expect(formatPeriod("09-2024", "06-2025")).toBe("09-2024 — 06-2025");
+    expect(formatPeriod("09-10-2023", undefined, "en")).toBe("9 Oct 2023");
+    expect(formatPeriod("2025", "ongoing")).toBe("2025 — presente");
+    expect(formatPeriod("2025", "ongoing", "en")).toBe("2025 — present");
+    expect(formatPeriod("09-2023", "ongoing")).toBe("sep 2023 — presente");
+    expect(formatPeriod("09-2023", "ongoing", "en")).toBe("Sep 2023 — present");
+    expect(formatPeriod("06-11-2026", "ongoing", "es")).toBe(
+      "6 nov 2026 — presente",
+    );
+    expect(formatPeriod("06-11-2026", "ongoing", "en")).toBe(
+      "6 Nov 2026 — present",
+    );
+    expect(formatPeriod("2022", "2023", "en")).toBe("2022 — 2023");
+    expect(formatPeriod("09-2024", "06-2025")).toBe("sep 2024 — jun 2025");
+    expect(formatPeriod("09-2024", "06-2025", "en")).toBe(
+      "Sep 2024 — Jun 2025",
+    );
+    expect(formatPeriod("23-10-2023", "27-10-2023", "es")).toBe(
+      "23 oct 2023 — 27 oct 2023",
+    );
+    expect(formatPeriod("23-10-2023", "27-10-2023", "en")).toBe(
+      "23 Oct 2023 — 27 Oct 2023",
+    );
   });
 
   test("enforces Milestone categories, required organization, coherent calendar bounds, and reverse-chronological ordering across Projects, Activities, and Trajectory Milestones", () => {
