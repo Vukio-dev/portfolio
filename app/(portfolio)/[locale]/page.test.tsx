@@ -16,6 +16,7 @@ import { DEFAULT_LOCALE, SUPPORTED_LOCALES } from "@/domain/locale";
 import { createPortfolio } from "@/domain/portfolio";
 import PortfolioLocaleLayout, {
   ensureStatic,
+  generateMetadata,
   generateStaticParams,
   unstable_paramMatching,
 } from "./layout";
@@ -85,6 +86,76 @@ describe("/[locale] production Portfolio route & CSV content tables (Seam 3)", (
         }),
       ).rejects.toThrow("NEXT_HTTP_ERROR_FALLBACK;404");
     }
+  });
+
+  test("generates localized SEO titles, descriptions, canonical URLs, hreflang alternates with x-default -> /en, and es_ES / en_US OpenGraph metadata", async () => {
+    const esMetadata = await generateMetadata({
+      params: Promise.resolve({ locale: "es" }),
+    });
+    expect(esMetadata.metadataBase?.toString()).toBe("https://vukio.dev/");
+    expect(esMetadata.title).toEqual({
+      default:
+        "Darío Martínez Kostyuk (Vukio) — Ingeniería Informática, Rust, Kubernetes y Linux",
+      template: "%s | Darío Martínez Kostyuk (Vukio)",
+    });
+    expect(esMetadata.description).toBe(
+      "Portfolio de Darío Martínez Kostyuk (Vukio): Rust, Kubernetes, Linux e infraestructura.",
+    );
+    expect(esMetadata.alternates).toEqual({
+      canonical: "/es",
+      languages: {
+        es: "/es",
+        en: "/en",
+        "x-default": "/en",
+      },
+    });
+    expect(esMetadata.openGraph).toEqual({
+      type: "website",
+      locale: "es_ES",
+      url: "https://vukio.dev/es",
+      siteName: "Darío Martínez Kostyuk · vukio.dev",
+      title:
+        "Darío Martínez Kostyuk (Vukio) — Ingeniería Informática, Rust, Kubernetes y Linux",
+      description:
+        "Portfolio de Darío Martínez Kostyuk (Vukio): Rust, Kubernetes, Linux e infraestructura.",
+    });
+
+    const enMetadata = await generateMetadata({
+      params: Promise.resolve({ locale: "en" }),
+    });
+    expect(enMetadata.metadataBase?.toString()).toBe("https://vukio.dev/");
+    expect(enMetadata.title).toEqual({
+      default:
+        "Darío Martínez Kostyuk (Vukio) — Computer Engineering, Rust, Kubernetes & Linux",
+      template: "%s | Darío Martínez Kostyuk (Vukio)",
+    });
+    expect(enMetadata.description).toBe(
+      "Darío Martínez Kostyuk (Vukio)'s Portfolio: Rust, Kubernetes, Linux, and infrastructure.",
+    );
+    expect(enMetadata.alternates).toEqual({
+      canonical: "/en",
+      languages: {
+        es: "/es",
+        en: "/en",
+        "x-default": "/en",
+      },
+    });
+    expect(enMetadata.openGraph).toEqual({
+      type: "website",
+      locale: "en_US",
+      url: "https://vukio.dev/en",
+      siteName: "Darío Martínez Kostyuk · vukio.dev",
+      title:
+        "Darío Martínez Kostyuk (Vukio) — Computer Engineering, Rust, Kubernetes & Linux",
+      description:
+        "Darío Martínez Kostyuk (Vukio)'s Portfolio: Rust, Kubernetes, Linux, and infrastructure.",
+    });
+
+    await expect(
+      generateMetadata({
+        params: Promise.resolve({ locale: "fr" }),
+      }),
+    ).rejects.toThrow("NEXT_HTTP_ERROR_FALLBACK;404");
   });
   test("seeds all five Spanish curriculum CSV tables without duplicating SalmorejoTech 2026 in Trajectory while keeping /brand isolated", () => {
     const portfolio = loadPortfolio();
