@@ -3,15 +3,17 @@ import type { Technology } from "@/domain/portfolio";
 
 export function TechnologyMarquee({
   technologies,
+  ariaLabel = "Tecnologías",
 }: {
   readonly technologies: readonly Technology[];
+  readonly ariaLabel?: string;
 }) {
   return (
     <div className="carousel-fade overflow-hidden py-1">
       <div className="carousel-track flex w-max items-center">
         <div className="flex shrink-0 items-center gap-2 pr-2">
           <ul
-            aria-label="Tecnologías"
+            aria-label={ariaLabel}
             className="flex shrink-0 items-center gap-2"
           >
             {technologies.map((tech) => (

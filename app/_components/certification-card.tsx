@@ -1,6 +1,7 @@
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Surface } from "@/components/ui/surface";
+import type { Locale } from "@/domain/locale";
 import type {
   Certification,
   CertificationCategory,
@@ -8,27 +9,26 @@ import type {
   Technology,
   TechnologyId,
 } from "@/domain/portfolio";
+import { PORTFOLIO_UI_COPY } from "./portfolio-ui-copy";
 
-export const CERTIFICATION_CATEGORY_LABELS: Record<
-  CertificationCategory,
-  string
-> = {
-  language: "Idioma",
-  course: "Curso",
-  technical: "Certificación técnica",
-};
+export const CERTIFICATION_CATEGORY_LABELS: Readonly<
+  Record<CertificationCategory, string>
+> = PORTFOLIO_UI_COPY.es.cards.certification.categories;
 
 export interface CertificationCardProps {
   readonly certification: Certification;
   readonly technologyById: ReadonlyMap<TechnologyId, Technology>;
   readonly linkedMilestone?: Milestone;
+  readonly locale?: Locale;
 }
 
 export function CertificationCard({
   certification,
   technologyById,
   linkedMilestone,
+  locale = "es",
 }: CertificationCardProps) {
+  const copy = PORTFOLIO_UI_COPY[locale].cards.certification;
   const technologyIds = certification.technologyIds ?? [];
   const hasProofLinks =
     Boolean(certification.documentSrc) || Boolean(certification.credentialUrl);
@@ -44,9 +44,7 @@ export function CertificationCard({
     >
       <div className="flex flex-col gap-3">
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <Badge tone="mono">
-            {CERTIFICATION_CATEGORY_LABELS[certification.category]}
-          </Badge>
+          <Badge tone="mono">{copy.categories[certification.category]}</Badge>
           <span className="font-mono text-xs tabular-nums text-muted">
             {certification.issuedDate}
           </span>
@@ -73,7 +71,7 @@ export function CertificationCard({
 
         {linkedMilestone ? (
           <p className="font-mono text-xs text-muted">
-            Hito: {linkedMilestone.title}
+            {copy.milestonePrefix} {linkedMilestone.title}
           </p>
         ) : null}
       </div>
@@ -95,12 +93,12 @@ export function CertificationCard({
                 <Button
                   variant="secondary"
                   href={certification.documentSrc}
-                  aria-label={`Ver certificado (PDF) de ${certification.title}`}
+                  aria-label={copy.viewCertificateAriaLabel(certification.title)}
                   target="_blank"
                   rel="noopener noreferrer"
                   className="px-3 py-2 text-xs"
                 >
-                  Ver certificado (PDF)
+                  {copy.viewCertificateLabel}
                 </Button>
               ) : null}
 
@@ -108,12 +106,12 @@ export function CertificationCard({
                 <Button
                   variant="secondary"
                   href={certification.credentialUrl}
-                  aria-label={`Verificar credencial de ${certification.title}`}
+                  aria-label={copy.verifyCredentialAriaLabel(certification.title)}
                   target="_blank"
                   rel="noopener noreferrer"
                   className="px-3 py-2 text-xs"
                 >
-                  Verificar credencial
+                  {copy.verifyCredentialLabel}
                 </Button>
               ) : null}
             </div>

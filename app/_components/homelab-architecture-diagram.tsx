@@ -1,8 +1,17 @@
-export function HomelabArchitectureDiagram() {
+import type { Locale } from "@/domain/locale";
+import { PORTFOLIO_UI_COPY } from "./portfolio-ui-copy";
+
+export function HomelabArchitectureDiagram({
+  locale = "es",
+}: {
+  readonly locale?: Locale;
+} = {}) {
+  const copy = PORTFOLIO_UI_COPY[locale].homelabDiagram;
+
   return (
     <svg
       role="img"
-      aria-label="Arquitectura del homelab K3s en Raspberry Pi 5: entrada pública por deSEC DNS y router hacia Traefik con TLS automático (lego y DDNS), y despliegue GitOps desde GitHub Actions y GHCR con Argo CD hacia los pods"
+      aria-label={copy.ariaLabel}
       viewBox="0 0 398 174"
       fill="none"
       className="block h-auto w-full mix-blend-multiply dark:mix-blend-normal"
@@ -117,7 +126,7 @@ export function HomelabArchitectureDiagram() {
           textAnchor="end"
           className="fill-accent font-mono text-[9.5px] font-normal"
         >
-          1 nodo · NVMe
+          {copy.nodeSpecLabel}
         </text>
 
         <rect
@@ -223,7 +232,7 @@ export function HomelabArchitectureDiagram() {
           textAnchor="middle"
           className="fill-accent font-mono text-[9.5px] font-normal"
         >
-          *.dominio
+          {copy.wildcardDomainLabel}
         </text>
       </g>
     </svg>

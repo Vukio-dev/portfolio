@@ -372,7 +372,7 @@ describe("/[locale] production Portfolio route & CSV content tables (Seam 3)", (
 
     expect(
       scopedNav.getByRole("link", { name: /vukio\.dev/i }).getAttribute("href"),
-    ).toBe("/");
+    ).toBe("/es");
 
     const sectionLinks = [
       "Proyectos",
@@ -637,6 +637,8 @@ describe("/[locale] production Portfolio route & CSV content tables (Seam 3)", (
     const homelabDiagram = homelabScoped.getByRole("img", {
       name: /Arquitectura del homelab K3s en Raspberry Pi 5/i,
     });
+    expect(homelabDiagram.textContent).toContain("1 nodo · NVMe");
+    expect(homelabDiagram.textContent).toContain("*.dominio");
     const homelabFigure = homelabDiagram.closest("figure");
     expect(homelabFigure).not.toBeNull();
     expect(homelabFigure!.querySelector("figcaption")).toBeNull();
@@ -1434,8 +1436,40 @@ describe("/[locale] production Portfolio route & CSV content tables (Seam 3)", (
     expect(en.certifications[0]?.summary).not.toContain("177/200");
   });
 
-  test("renders /en route with complete English catalog in reverse-chronological order, shared assets/URLs, and ADR 0001 link invariants", async () => {
+  test("renders /en route with localized UI chrome, section hashes, homelab diagram, English catalog, shared assets/URLs, and ADR 0001 link invariants", async () => {
     const { container } = await renderPortfolioRoute("en");
+
+    // Navbar on /en
+    const nav = screen.getByRole("navigation", { name: "Main navigation" });
+    const scopedNav = within(nav);
+    expect(
+      scopedNav.getByRole("link", { name: /vukio\.dev/i }).getAttribute("href"),
+    ).toBe("/en");
+    const enNavLinks = [
+      "Projects",
+      "Activities",
+      "Trajectory",
+      "Certifications",
+    ].map((label) => scopedNav.getByRole("link", { name: label }));
+    expect(enNavLinks.map((el) => el.getAttribute("href"))).toEqual([
+      "#projects",
+      "#activities",
+      "#trajectory",
+      "#certifications",
+    ]);
+    expect(
+      scopedNav.getByRole("button", { name: "Toggle dark mode" }),
+    ).toBeDefined();
+    const enMenuButton = scopedNav.getByRole("button", { name: "Open menu" });
+    fireEvent.click(enMenuButton);
+    expect(enMenuButton.getAttribute("aria-label")).toBe("Close menu");
+    fireEvent.click(enMenuButton);
+    expect(enMenuButton.getAttribute("aria-label")).toBe("Open menu");
+
+    const enCta = scopedNav.getByRole("link", { name: /^Socials & contact$/i });
+    expect(enCta.getAttribute("href")).toBe("https://linktree.vukio.dev");
+    expect(container.querySelectorAll(".bg-accent-radial")).toHaveLength(1);
+    expect(nav.querySelectorAll(".bg-accent-radial")).toHaveLength(1);
 
     // Hero
     const heroHeader = screen
@@ -1455,24 +1489,70 @@ describe("/[locale] production Portfolio route & CSV content tables (Seam 3)", (
     ).toContain("dario-asl.jpg");
     expect(
       scopedHero
-        .getByRole("link", { name: /CV/i })
+        .getByRole("link", { name: /^View CV \(PDF\)$/i })
         .getAttribute("href"),
     ).toBe("/darioMartinezKostyukCV.pdf");
+    expect(scopedHero.getByText("Technologies")).toBeDefined();
+    expect(
+      scopedHero.getByText("Systems · Cloud-native · Open source"),
+    ).toBeDefined();
+    expect(
+      scopedHero.getByRole("list", { name: "Technologies" }),
+    ).toBeDefined();
+
+    // Landmark order & localized section IDs
+    const regions = screen.getAllByRole("region");
+    expect(regions.map((region) => region.getAttribute("id"))).toEqual([
+      "projects",
+      "activities",
+      "trajectory",
+      "certifications",
+    ]);
+    expect(regions[0]!.textContent).toContain("01 · Projects");
+    expect(regions[1]!.textContent).toContain("02 · Activities");
+    expect(regions[2]!.textContent).toContain("03 · Trajectory");
+    expect(regions[3]!.textContent).toContain("04 · Certifications");
 
     // Projects (featured + expanded all 5)
-    const projectsSection = screen.getByRole("region", { name: /Proyectos/i });
+    const projectsSection = screen.getByRole("region", {
+      name: /Personal projects/i,
+    });
     const projectsScoped = within(projectsSection);
+    const featuredProjectCards = projectsScoped.getAllByRole("article");
     expect(
-      projectsScoped
-        .getAllByRole("article")
-        .map(
-          (card) => within(card).getByRole("heading", { level: 3 }).textContent,
-        ),
+      featuredProjectCards.map(
+        (card) => within(card).getByRole("heading", { level: 3 }).textContent,
+      ),
     ).toEqual(["K3s on RaspberryPi Homelab", "V-inder", "Zing"]);
     expect(projectsSection.textContent).toContain(
       "Step-by-step documentation on building my bare-metal Kubernetes (K3s) homelab",
     );
-    fireEvent.click(projectsScoped.getByRole("button", { name: "Ver todo (5)" }));
+
+    const homelabScoped = within(featuredProjectCards[0]!);
+    expect(homelabScoped.getByText("Self-hosted")).toBeDefined();
+    expect(
+      homelabScoped
+        .getByRole("link", {
+          name: "Repository for K3s on RaspberryPi Homelab",
+        })
+        .getAttribute("href"),
+    ).toBe("https://github.com/Vukio-dev/k3sAndRpiSetup");
+    const homelabDiagram = homelabScoped.getByRole("img", {
+      name: /K3s homelab architecture on Raspberry Pi 5/i,
+    });
+    expect(homelabDiagram.textContent).toContain("1 node · NVMe");
+    expect(homelabDiagram.textContent).toContain("*.domain");
+    expect(homelabDiagram.textContent).not.toContain("1 nodo · NVMe");
+    expect(homelabDiagram.textContent).not.toContain("*.dominio");
+
+    fireEvent.click(
+      projectsScoped.getByRole("button", { name: "View all (5)" }),
+    );
+    expect(
+      projectsScoped
+        .getByRole("button", { name: "Show featured" })
+        .getAttribute("aria-expanded"),
+    ).toBe("true");
     expect(
       projectsScoped
         .getAllByRole("article")
@@ -1489,7 +1569,7 @@ describe("/[locale] production Portfolio route & CSV content tables (Seam 3)", (
 
     // Activities (featured 6 + expanded all 24)
     const activitiesSection = screen.getByRole("region", {
-      name: /Actividades, talleres y eventos/i,
+      name: /Activities, workshops & events/i,
     });
     const activitiesScoped = within(activitiesSection);
     const featuredActivityCards = activitiesScoped.getAllByRole("article");
@@ -1506,14 +1586,24 @@ describe("/[locale] production Portfolio route & CSV content tables (Seam 3)", (
       "SalmorejoTech V",
     ]);
     expect(within(featuredActivityCards[0]!).getByText("Organizer")).toBeDefined();
+    expect(
+      within(featuredActivityCards[0]!)
+        .getByRole("link", {
+          name: "View activity: Organizing SalmorejoTech VIII",
+        })
+        .getAttribute("href"),
+    ).toBe("https://salmorejo.tech/2027");
     for (const card of featuredActivityCards.slice(1)) {
       const img = within(card).getByRole("img");
       expect(img.getAttribute("alt")).toMatch(/^Photo /);
     }
 
     fireEvent.click(
-      activitiesScoped.getByRole("button", { name: "Ver todo (24)" }),
+      activitiesScoped.getByRole("button", { name: "View all (24)" }),
     );
+    expect(
+      activitiesScoped.getByRole("button", { name: "Show featured" }),
+    ).toBeDefined();
     const allActivityTitles = activitiesScoped
       .getAllByRole("article")
       .map(
@@ -1527,7 +1617,7 @@ describe("/[locale] production Portfolio route & CSV content tables (Seam 3)", (
 
     // Milestones (featured 5 + expanded all 10)
     const trajectorySection = screen.getByRole("region", {
-      name: /Trayectoria académica y profesional/i,
+      name: /Academic & professional trajectory/i,
     });
     const trajectoryScoped = within(trajectorySection);
     expect(
@@ -1543,6 +1633,8 @@ describe("/[locale] production Portfolio route & CSV content tables (Seam 3)", (
       "Coordinator of SalmorejoTech VII",
       "Secretary of Aula de Software Libre",
     ]);
+    expect(trajectoryScoped.getByText("Academic education")).toBeDefined();
+    expect(trajectoryScoped.getAllByText("Community").length).toBeGreaterThan(0);
     expect(
       trajectoryScoped.getByText("University of Córdoba (UCO)"),
     ).toBeDefined();
@@ -1553,14 +1645,17 @@ describe("/[locale] production Portfolio route & CSV content tables (Seam 3)", (
       trajectoryScoped.getByText("School of Engineering (EPSC) · UCO"),
     ).toBeDefined();
     fireEvent.click(
-      trajectoryScoped.getByRole("button", { name: "Ver todo (10)" }),
+      trajectoryScoped.getByRole("button", { name: "View all (10)" }),
     );
     expect(trajectoryScoped.getAllByRole("article")).toHaveLength(10);
 
     // Certification
     const certificationsSection = screen.getByRole("region", {
-      name: /Certificaciones/i,
+      name: /Certifications & accreditations/i,
     });
+    expect(
+      certificationsSection.querySelector("#certifications-list"),
+    ).not.toBeNull();
     const certsScoped = within(certificationsSection);
     expect(
       certsScoped.getByRole("heading", {
@@ -1568,6 +1663,7 @@ describe("/[locale] production Portfolio route & CSV content tables (Seam 3)", (
         name: "Aptis ESOL International — C1 Level",
       }),
     ).toBeDefined();
+    expect(certsScoped.getByText("Language")).toBeDefined();
     expect(certsScoped.getByText("British Council")).toBeDefined();
     expect(certificationsSection.textContent).toContain("CEFR C1");
     expect(certificationsSection.textContent).not.toContain("177/200");
@@ -1591,5 +1687,163 @@ describe("/[locale] production Portfolio route & CSV content tables (Seam 3)", (
       );
       expect(href).not.toMatch(/^https?:\/\/(www\.)?github\.com\/[^/]+\/?$/i);
     }
+  });
+
+  test("localizes English card labels, Milestone/Origin prefixes, categories, and accessible aria-labels across all Project, Activity, Milestone, and Certification variants", () => {
+    const base = loadPortfolio("en");
+    const fixtureResult = createPortfolio({
+      vukio: base.vukio,
+      technologies: base.technologies,
+      trajectory: {
+        milestones: [
+          {
+            id: "uco-degree",
+            title: "Bachelor's Degree in Computer Engineering",
+            organization: "University of Córdoba (UCO)",
+            category: "academic",
+            startDate: "09-2023",
+            endDate: "ongoing",
+            summary: "Undergraduate systems and computing education.",
+            featured: true,
+          },
+          {
+            id: "linux-internship",
+            title: "Linux Systems Engineering Intern",
+            organization: "University Networking Lab",
+            category: "experience",
+            startDate: "06-2024",
+            endDate: "05-2025",
+            summary: "Automated deployment and node operations.",
+            featured: true,
+          },
+        ],
+      },
+      activities: [
+        {
+          id: "act-linked",
+          title: "Linux Containers Workshop",
+          role: "Speaker",
+          organization: "Aula de Software Libre · UCO",
+          startDate: "2025",
+          summary: "Hands-on rootless containers session.",
+          url: "https://example.org/workshop",
+          milestoneId: "uco-degree",
+          technologyIds: ["linux"],
+          featured: true,
+        },
+      ],
+      projects: [
+        {
+          id: "proj-all-links",
+          title: "Declarative K3s Platform",
+          summary: "Self-hosted cluster with docs and status page.",
+          status: "production",
+          startDate: "2025",
+          endDate: "ongoing",
+          technologyIds: ["kubernetes"],
+          milestoneId: "uco-degree",
+          links: {
+            repositoryUrl: "https://github.com/Vukio-dev/k3s-platform",
+            documentationUrl: "https://docs.vukio.dev/k3s-platform",
+            deploymentUrl: "https://status.vukio.dev",
+          },
+          featured: true,
+        },
+      ],
+      certifications: [
+        {
+          id: "cka-2026",
+          title: "Certified Kubernetes Administrator",
+          issuer: "Linux Foundation",
+          category: "technical",
+          issuedDate: "06-2026",
+          summary: "Cluster operations and troubleshooting.",
+          documentSrc: "/certifications/cka-2026.pdf",
+          credentialUrl: "https://trainingportal.linuxfoundation.org/verify/cka",
+          milestoneId: "uco-degree",
+          technologyIds: ["kubernetes"],
+          featured: true,
+        },
+        {
+          id: "rust-course",
+          title: "Advanced Rust Systems Course",
+          issuer: "University of Córdoba",
+          category: "course",
+          issuedDate: "02-2025",
+          summary: "Structured concurrency and memory safety diploma.",
+          featured: true,
+        },
+      ],
+    });
+    expect(fixtureResult.ok).toBe(true);
+    if (!fixtureResult.ok) return;
+
+    render(<PortfolioSections portfolio={fixtureResult.portfolio} locale="en" />);
+
+    const projectsScoped = within(
+      screen.getByRole("region", { name: /Personal projects/i }),
+    );
+    expect(projectsScoped.getByText("On Production")).toBeDefined();
+    expect(
+      projectsScoped.getByText(
+        "Origin: Bachelor's Degree in Computer Engineering · University of Córdoba (UCO)",
+      ),
+    ).toBeDefined();
+    expect(
+      projectsScoped.getByRole("link", {
+        name: "Repository for Declarative K3s Platform",
+      }).textContent,
+    ).toBe("Repository");
+    expect(
+      projectsScoped.getByRole("link", {
+        name: "Documentation for Declarative K3s Platform",
+      }).textContent,
+    ).toBe("Documentation");
+    expect(
+      projectsScoped.getByRole("link", {
+        name: "Deployment for Declarative K3s Platform",
+      }).textContent,
+    ).toBe("Deployment");
+
+    const activitiesScoped = within(
+      screen.getByRole("region", { name: /Activities, workshops & events/i }),
+    );
+    expect(
+      activitiesScoped.getByText(
+        "Milestone: Bachelor's Degree in Computer Engineering",
+      ),
+    ).toBeDefined();
+    expect(
+      activitiesScoped.getByRole("link", {
+        name: "View activity: Linux Containers Workshop",
+      }).textContent,
+    ).toBe("View activity");
+
+    const trajectoryScoped = within(
+      screen.getByRole("region", { name: /Academic & professional trajectory/i }),
+    );
+    expect(trajectoryScoped.getByText("Academic education")).toBeDefined();
+    expect(trajectoryScoped.getByText("Professional experience")).toBeDefined();
+
+    const certsScoped = within(
+      screen.getByRole("region", { name: /Certifications & accreditations/i }),
+    );
+    expect(certsScoped.getByText("Technical certification")).toBeDefined();
+    expect(certsScoped.getByText("Course")).toBeDefined();
+    expect(
+      certsScoped.getByText(
+        "Milestone: Bachelor's Degree in Computer Engineering",
+      ),
+    ).toBeDefined();
+    expect(
+      certsScoped.getByRole("link", {
+        name: "View certificate (PDF) for Certified Kubernetes Administrator",
+      }).textContent,
+    ).toBe("View certificate (PDF)");
+    expect(
+      certsScoped.getByRole("link", {
+        name: "Verify credential for Certified Kubernetes Administrator",
+      }).textContent,
+    ).toBe("Verify credential");
   });
 });

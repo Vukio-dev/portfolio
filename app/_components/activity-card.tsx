@@ -3,6 +3,7 @@ import { Badge } from "@/components/ui/badge";
 import { BrandMonogram } from "@/components/ui/brand-mark";
 import { Button } from "@/components/ui/button";
 import { Surface, SurfaceInset } from "@/components/ui/surface";
+import type { Locale } from "@/domain/locale";
 import {
   formatPeriod,
   type Activity,
@@ -10,6 +11,7 @@ import {
   type Technology,
   type TechnologyId,
 } from "@/domain/portfolio";
+import { PORTFOLIO_UI_COPY } from "./portfolio-ui-copy";
 
 export interface ActivityCardProps {
   readonly activity: Activity;
@@ -17,6 +19,7 @@ export interface ActivityCardProps {
   readonly technologyById: ReadonlyMap<TechnologyId, Technology>;
   readonly linkedMilestone?: Milestone;
   readonly showReserveFrame?: boolean;
+  readonly locale?: Locale;
 }
 
 export function ActivityCard({
@@ -25,7 +28,9 @@ export function ActivityCard({
   technologyById,
   linkedMilestone,
   showReserveFrame = false,
+  locale = "es",
 }: ActivityCardProps) {
+  const copy = PORTFOLIO_UI_COPY[locale].cards.activity;
   const mediaSide = index % 2 === 0 ? "left" : "right";
   const periodLabel = formatPeriod(activity.startDate, activity.endDate);
   const technologyIds = activity.technologyIds ?? [];
@@ -71,7 +76,7 @@ export function ActivityCard({
 
         {linkedMilestone ? (
           <p className="font-mono text-xs text-muted">
-            Hito: {linkedMilestone.title}
+            {copy.milestonePrefix} {linkedMilestone.title}
           </p>
         ) : null}
       </div>
@@ -97,12 +102,12 @@ export function ActivityCard({
             <Button
               variant="secondary"
               href={activity.url}
-              aria-label={`Ver actividad: ${activity.title}`}
+              aria-label={copy.viewAriaLabel(activity.title)}
               target="_blank"
               rel="noopener noreferrer"
               className="px-3 py-2 text-xs"
             >
-              Ver actividad
+              {copy.viewLabel}
             </Button>
           ) : null}
         </div>

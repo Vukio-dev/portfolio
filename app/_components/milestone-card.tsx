@@ -1,22 +1,28 @@
 import { Surface } from "@/components/ui/surface";
+import type { Locale } from "@/domain/locale";
 import {
   formatPeriod,
   type Milestone,
   type MilestoneCategory,
 } from "@/domain/portfolio";
+import { PORTFOLIO_UI_COPY } from "./portfolio-ui-copy";
 
-export const MILESTONE_CATEGORY_LABELS: Record<MilestoneCategory, string> = {
-  academic: "Formación académica",
-  community: "Comunidad",
-  experience: "Experiencia profesional",
-};
+export const MILESTONE_CATEGORY_LABELS: Readonly<
+  Record<MilestoneCategory, string>
+> = PORTFOLIO_UI_COPY.es.cards.milestoneCategories;
 
 export interface MilestoneCardProps {
   readonly milestone: Milestone;
+  readonly locale?: Locale;
 }
 
-export function MilestoneCard({ milestone }: MilestoneCardProps) {
+export function MilestoneCard({
+  milestone,
+  locale = "es",
+}: MilestoneCardProps) {
   const periodLabel = formatPeriod(milestone.startDate, milestone.endDate);
+  const categoryLabel =
+    PORTFOLIO_UI_COPY[locale].cards.milestoneCategories[milestone.category];
 
   return (
     <Surface
@@ -27,9 +33,7 @@ export function MilestoneCard({ milestone }: MilestoneCardProps) {
       className="flex flex-col gap-3"
     >
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <span className="font-mono text-xs text-muted">
-          {MILESTONE_CATEGORY_LABELS[milestone.category]}
-        </span>
+        <span className="font-mono text-xs text-muted">{categoryLabel}</span>
         <span className="font-mono text-xs tabular-nums text-muted">
           {periodLabel}
         </span>

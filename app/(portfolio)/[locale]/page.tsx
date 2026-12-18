@@ -1,6 +1,10 @@
 import Image from "next/image";
 import { notFound } from "next/navigation";
 import { PortfolioSections } from "@/app/_components/portfolio-sections";
+import {
+  PORTFOLIO_SECTION_KEYS,
+  PORTFOLIO_UI_COPY,
+} from "@/app/_components/portfolio-ui-copy";
 import { TechnologyMarquee } from "@/app/_components/technology-marquee";
 import { loadPortfolio } from "@/app/portfolio-data";
 import { Button } from "@/components/ui/button";
@@ -8,13 +12,6 @@ import { HeroAtmosphere } from "@/components/ui/hero-atmosphere";
 import { Navbar } from "@/components/ui/navbar";
 import { Surface, SurfaceInset } from "@/components/ui/surface";
 import { isLocale } from "@/domain/locale";
-
-const PORTFOLIO_NAV_ITEMS = [
-  { label: "Proyectos", href: "#proyectos" },
-  { label: "Actividades", href: "#actividades" },
-  { label: "Trayectoria", href: "#trayectoria" },
-  { label: "Certificaciones", href: "#certificaciones" },
-] as const;
 
 export default async function PortfolioPage({
   params,
@@ -27,14 +24,24 @@ export default async function PortfolioPage({
 
   const portfolio = loadPortfolio(locale);
   const { vukio, technologies } = portfolio;
+  const copy = PORTFOLIO_UI_COPY[locale];
+  const navItems = PORTFOLIO_SECTION_KEYS.map((key) => ({
+    label: copy.sections[key].navLabel,
+    href: `#${copy.sections[key].id}`,
+  }));
 
   return (
     <div className="min-h-dvh text-foreground">
       <div className="sticky top-0 z-40 mx-auto w-full max-w-5xl px-6 pt-4 sm:px-8 sm:pt-6">
         <Navbar
-          items={PORTFOLIO_NAV_ITEMS}
+          brandHref={`/${locale}`}
+          navAriaLabel={copy.nav.ariaLabel}
+          openMenuLabel={copy.nav.openMenuLabel}
+          closeMenuLabel={copy.nav.closeMenuLabel}
+          themeToggleLabel={copy.nav.themeToggleLabel}
+          items={navItems}
           cta={{
-            label: "Redes y contacto",
+            label: copy.nav.ctaLabel,
             href: "https://linktree.vukio.dev",
             external: true,
           }}
@@ -107,7 +114,7 @@ export default async function PortfolioPage({
                   target="_blank"
                   rel="noopener noreferrer"
                 >
-                  Ver CV (PDF · EN)
+                  {copy.hero.cvLabel}
                 </Button>
               </div>
             </div>
@@ -115,17 +122,22 @@ export default async function PortfolioPage({
 
           <div className="relative z-10 flex flex-col gap-3 border-t border-border-subtle pt-6">
             <div className="flex flex-wrap items-center justify-between gap-2">
-              <span className="font-mono text-xs text-muted">Tecnologías</span>
               <span className="font-mono text-xs text-muted">
-                Sistemas · Cloud-native · Software libre
+                {copy.hero.technologiesLabel}
+              </span>
+              <span className="font-mono text-xs text-muted">
+                {copy.hero.domainFocusTagline}
               </span>
             </div>
 
-            <TechnologyMarquee technologies={technologies} />
+            <TechnologyMarquee
+              technologies={technologies}
+              ariaLabel={copy.hero.technologiesLabel}
+            />
           </div>
         </header>
 
-        <PortfolioSections portfolio={portfolio} />
+        <PortfolioSections portfolio={portfolio} locale={locale} />
       </main>
     </div>
   );

@@ -2,6 +2,7 @@ import type { ReactNode } from "react";
 import { Badge, type BadgeTone } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Surface, SurfaceInset } from "@/components/ui/surface";
+import type { Locale } from "@/domain/locale";
 import {
   formatPeriod,
   type Milestone,
@@ -10,6 +11,7 @@ import {
   type Technology,
   type TechnologyId,
 } from "@/domain/portfolio";
+import { PORTFOLIO_UI_COPY } from "./portfolio-ui-copy";
 
 export const PROJECT_STATUS_LABELS: Record<ProjectStatus, string> = {
   "self-hosted": "Self-hosted",
@@ -43,6 +45,7 @@ export interface ProjectCardProps {
   readonly diagramCaption?: string;
   readonly showStatusSlug?: boolean;
   readonly wide?: boolean;
+  readonly locale?: Locale;
 }
 
 export function ProjectCard({
@@ -53,16 +56,18 @@ export function ProjectCard({
   diagramCaption,
   showStatusSlug = false,
   wide = false,
+  locale = "es",
 }: ProjectCardProps) {
+  const copy = PORTFOLIO_UI_COPY[locale].cards.project;
   const resourceLinks = [
     project.links.repositoryUrl
-      ? { label: "Repositorio", href: project.links.repositoryUrl }
+      ? { label: copy.repositoryLabel, href: project.links.repositoryUrl }
       : null,
     project.links.documentationUrl
-      ? { label: "Documentación", href: project.links.documentationUrl }
+      ? { label: copy.documentationLabel, href: project.links.documentationUrl }
       : null,
     project.links.deploymentUrl
-      ? { label: "Despliegue", href: project.links.deploymentUrl }
+      ? { label: copy.deploymentLabel, href: project.links.deploymentUrl }
       : null,
   ].filter((entry): entry is { label: string; href: string } => entry !== null);
 
@@ -99,7 +104,7 @@ export function ProjectCard({
               key={link.label}
               variant="secondary"
               href={link.href}
-              aria-label={`${link.label} de ${project.title}`}
+              aria-label={copy.resourceAriaLabel(link.label, project.title)}
               target="_blank"
               rel="noopener noreferrer"
               className="px-3 py-2 text-xs"
@@ -138,7 +143,8 @@ export function ProjectCard({
 
       {linkedMilestone ? (
         <p className="font-mono text-xs text-muted">
-          Origen: {linkedMilestone.title} · {linkedMilestone.organization}
+          {copy.originPrefix} {linkedMilestone.title} ·{" "}
+          {linkedMilestone.organization}
         </p>
       ) : null}
     </div>

@@ -9,11 +9,13 @@ import {
 } from "react";
 import { Button } from "@/components/ui/button";
 import { SectionHeader } from "@/components/ui/section-header";
+import type { Locale } from "@/domain/locale";
 import type { Portfolio } from "@/domain/portfolio";
 import { ActivityCard } from "./activity-card";
 import { CertificationCard } from "./certification-card";
 import { HomelabArchitectureDiagram } from "./homelab-architecture-diagram";
 import { MilestoneCard } from "./milestone-card";
+import { PORTFOLIO_UI_COPY } from "./portfolio-ui-copy";
 import { ProjectCard } from "./project-card";
 
 const EXIT_DURATION_MS = 180;
@@ -85,13 +87,15 @@ function Reveal({
 }
 
 function DisclosureToggle({
-  total,
+  viewAllLabel,
+  showFeaturedLabel,
   expanded,
   controlsId,
   headingId,
   onToggle,
 }: {
-  readonly total: number;
+  readonly viewAllLabel: string;
+  readonly showFeaturedLabel: string;
   readonly expanded: boolean;
   readonly controlsId: string;
   readonly headingId: string;
@@ -108,7 +112,7 @@ function DisclosureToggle({
         onClick={onToggle}
       >
         <span className="tabular-nums">
-          {expanded ? "Mostrar destacados" : `Ver todo (${total})`}
+          {expanded ? showFeaturedLabel : viewAllLabel}
         </span>
         <svg
           viewBox="0 0 16 16"
@@ -131,9 +135,12 @@ function DisclosureToggle({
 
 export function PortfolioSections({
   portfolio,
+  locale = "es",
 }: {
   readonly portfolio: Portfolio;
+  readonly locale?: Locale;
 }) {
+  const copy = PORTFOLIO_UI_COPY[locale];
   const projectsDisclosure = useDisclosure();
   const activitiesDisclosure = useDisclosure();
   const trajectoryDisclosure = useDisclosure();
@@ -180,21 +187,28 @@ export function PortfolioSections({
     return disclosure.phase === "collapsing" ? "out" : "in";
   };
 
+  const {
+    projects: projectsCopy,
+    activities: activitiesCopy,
+    trajectory: trajectoryCopy,
+    certifications: certificationsCopy,
+  } = copy.sections;
+
   return (
     <>
       <section
-        id="proyectos"
-        aria-labelledby="proyectos-heading"
+        id={projectsCopy.id}
+        aria-labelledby={`${projectsCopy.id}-heading`}
         className="flex scroll-mt-36 flex-col gap-8 sm:scroll-mt-28"
       >
         <SectionHeader
-          eyebrow="01 · Proyectos"
-          title="Proyectos personales"
-          headingId="proyectos-heading"
-          description="Aplicaciones multiplataforma, aplicaciones TUI, self-hosting de Kubernetes en Linux, entre otros proyectos personales."
+          eyebrow={projectsCopy.eyebrow}
+          title={projectsCopy.title}
+          headingId={`${projectsCopy.id}-heading`}
+          description={projectsCopy.description}
         />
 
-        <div id="proyectos-list" className="grid gap-5 md:grid-cols-2">
+        <div id={`${projectsCopy.id}-list`} className="grid gap-5 md:grid-cols-2">
           {visibleProjects.map((project) => {
             const isHomelab = project.id === HOMELAB_PROJECT_ID;
             return (
@@ -213,8 +227,11 @@ export function PortfolioSections({
                       : undefined
                   }
                   wide={isHomelab}
+                  locale={locale}
                   diagramVisual={
-                    isHomelab ? <HomelabArchitectureDiagram /> : undefined
+                    isHomelab ? (
+                      <HomelabArchitectureDiagram locale={locale} />
+                    ) : undefined
                   }
                 />
               </Reveal>
@@ -224,28 +241,29 @@ export function PortfolioSections({
 
         {archivedProjects.length > 0 ? (
           <DisclosureToggle
-            total={projects.length}
+            viewAllLabel={copy.disclosure.viewAll(projects.length)}
+            showFeaturedLabel={copy.disclosure.showFeatured}
             expanded={projectsDisclosure.expanded}
-            controlsId="proyectos-list"
-            headingId="proyectos-heading"
+            controlsId={`${projectsCopy.id}-list`}
+            headingId={`${projectsCopy.id}-heading`}
             onToggle={projectsDisclosure.toggle}
           />
         ) : null}
       </section>
 
       <section
-        id="actividades"
-        aria-labelledby="actividades-heading"
+        id={activitiesCopy.id}
+        aria-labelledby={`${activitiesCopy.id}-heading`}
         className="flex scroll-mt-36 flex-col gap-8 sm:scroll-mt-28"
       >
         <SectionHeader
-          eyebrow="02 · Actividades"
-          title="Actividades, talleres y eventos"
-          headingId="actividades-heading"
-          description="Congresos tecnológicos, talleres universitarios e iniciativas variadas."
+          eyebrow={activitiesCopy.eyebrow}
+          title={activitiesCopy.title}
+          headingId={`${activitiesCopy.id}-heading`}
+          description={activitiesCopy.description}
         />
 
-        <div id="actividades-list" className="flex flex-col gap-5">
+        <div id={`${activitiesCopy.id}-list`} className="flex flex-col gap-5">
           {visibleActivities.map((activity, visibleIndex) => (
             <Reveal
               key={activity.id}
@@ -256,6 +274,7 @@ export function PortfolioSections({
                 activity={activity}
                 index={visibleIndex}
                 technologyById={technologyById}
+                locale={locale}
                 linkedMilestone={
                   activity.milestoneId
                     ? milestoneById.get(activity.milestoneId)
@@ -268,64 +287,66 @@ export function PortfolioSections({
 
         {archivedActivities.length > 0 ? (
           <DisclosureToggle
-            total={activities.length}
+            viewAllLabel={copy.disclosure.viewAll(activities.length)}
+            showFeaturedLabel={copy.disclosure.showFeatured}
             expanded={activitiesDisclosure.expanded}
-            controlsId="actividades-list"
-            headingId="actividades-heading"
+            controlsId={`${activitiesCopy.id}-list`}
+            headingId={`${activitiesCopy.id}-heading`}
             onToggle={activitiesDisclosure.toggle}
           />
         ) : null}
       </section>
 
       <section
-        id="trayectoria"
-        aria-labelledby="trayectoria-heading"
+        id={trajectoryCopy.id}
+        aria-labelledby={`${trajectoryCopy.id}-heading`}
         className="flex scroll-mt-36 flex-col gap-8 sm:scroll-mt-28"
       >
         <SectionHeader
-          eyebrow="03 · Trayectoria"
-          title="Trayectoria académica y profesional"
-          headingId="trayectoria-heading"
-          description="Etapas de formación universitaria, comunidad y experiencia profesional."
+          eyebrow={trajectoryCopy.eyebrow}
+          title={trajectoryCopy.title}
+          headingId={`${trajectoryCopy.id}-heading`}
+          description={trajectoryCopy.description}
         />
 
-        <div id="trayectoria-list" className="flex flex-col gap-4">
+        <div id={`${trajectoryCopy.id}-list`} className="flex flex-col gap-4">
           {visibleMilestones.map((milestone) => (
             <Reveal
               key={milestone.id}
               phase={phaseFor(milestone.featured, trajectoryDisclosure)}
               order={archivedMilestones.indexOf(milestone)}
             >
-              <MilestoneCard milestone={milestone} />
+              <MilestoneCard milestone={milestone} locale={locale} />
             </Reveal>
           ))}
         </div>
 
         {archivedMilestones.length > 0 ? (
           <DisclosureToggle
-            total={trajectory.milestones.length}
+            viewAllLabel={copy.disclosure.viewAll(trajectory.milestones.length)}
+            showFeaturedLabel={copy.disclosure.showFeatured}
             expanded={trajectoryDisclosure.expanded}
-            controlsId="trayectoria-list"
-            headingId="trayectoria-heading"
+            controlsId={`${trajectoryCopy.id}-list`}
+            headingId={`${trajectoryCopy.id}-heading`}
             onToggle={trajectoryDisclosure.toggle}
           />
         ) : null}
       </section>
 
       <section
-        id="certificaciones"
-        aria-labelledby="certificaciones-heading"
+        id={certificationsCopy.id}
+        aria-labelledby={`${certificationsCopy.id}-heading`}
         className="flex scroll-mt-36 flex-col gap-8 sm:scroll-mt-28"
       >
         <SectionHeader
-          eyebrow="04 · Certificaciones"
-          title="Certificaciones y acreditaciones"
-          headingId="certificaciones-heading"
-          description="Acreditaciones oficiales de idiomas, certificaciones técnicas y cursos reglados con diploma."
+          eyebrow={certificationsCopy.eyebrow}
+          title={certificationsCopy.title}
+          headingId={`${certificationsCopy.id}-heading`}
+          description={certificationsCopy.description}
         />
 
         <div
-          id="certificaciones-list"
+          id={`${certificationsCopy.id}-list`}
           className={
             visibleCertifications.length > 1
               ? "grid grid-cols-1 gap-5 md:grid-cols-2"
@@ -341,6 +362,7 @@ export function PortfolioSections({
               <CertificationCard
                 certification={certification}
                 technologyById={technologyById}
+                locale={locale}
                 linkedMilestone={
                   certification.milestoneId
                     ? milestoneById.get(certification.milestoneId)
@@ -353,10 +375,11 @@ export function PortfolioSections({
 
         {archivedCertifications.length > 0 ? (
           <DisclosureToggle
-            total={certifications.length}
+            viewAllLabel={copy.disclosure.viewAll(certifications.length)}
+            showFeaturedLabel={copy.disclosure.showFeatured}
             expanded={certificationsDisclosure.expanded}
-            controlsId="certificaciones-list"
-            headingId="certificaciones-heading"
+            controlsId={`${certificationsCopy.id}-list`}
+            headingId={`${certificationsCopy.id}-heading`}
             onToggle={certificationsDisclosure.toggle}
           />
         ) : null}
