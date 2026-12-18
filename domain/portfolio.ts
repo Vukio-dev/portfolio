@@ -1163,12 +1163,14 @@ function indexKeyedRows<TRow extends { readonly id: string }>(
 }
 
 function checkTableParity<TRow extends { readonly id: string }>(
-  structuralById: ReadonlyMap<string, unknown>,
-  localeRows: readonly TRow[],
+  structuralById: ReadonlyMap<string, unknown> | null,
+  localeRows: readonly TRow[] | null,
   locale: Locale,
   tableName: string,
   errors: string[],
-): { readonly byId: Map<string, TRow>; readonly complete: boolean } {
+): { readonly byId: Map<string, TRow>; readonly complete: boolean } | null {
+  if (structuralById === null || localeRows === null) return null;
+
   const qualifiedName = `${locale}/${tableName}`;
   const localeById = indexKeyedRows(localeRows, qualifiedName, errors);
   let complete = true;
@@ -1193,15 +1195,19 @@ function checkTableParity<TRow extends { readonly id: string }>(
   return { byId: localeById, complete };
 }
 
-function requireLocalizedText(
+function requireLocalizedFields<TField extends string>(
   tableName: string,
   rowLabel: string,
-  field: string,
-  value: string,
+  row: Readonly<Record<TField, string>>,
+  fields: readonly TField[],
   errors: string[],
 ): void {
-  if (!value.trim()) {
-    errors.push(`${tableName} CSV ${rowLabel} requires a non-empty ${field}.`);
+  for (const field of fields) {
+    if (!row[field].trim()) {
+      errors.push(
+        `${tableName} CSV ${rowLabel} requires a non-empty ${field}.`,
+      );
+    }
   }
 }
 
@@ -1374,46 +1380,34 @@ export function createPortfoliosFromCsv(
     const parsed = parsedByLocale.get(locale);
     if (!parsed) continue;
 
-    const projectsParity =
-      structuralProjectsById !== null && parsed.projects !== null
-        ? checkTableParity(
-            structuralProjectsById,
-            parsed.projects,
-            locale,
-            "projects",
-            csvErrors,
-          )
-        : null;
-    const activitiesParity =
-      structuralActivitiesById !== null && parsed.activities !== null
-        ? checkTableParity(
-            structuralActivitiesById,
-            parsed.activities,
-            locale,
-            "activities",
-            csvErrors,
-          )
-        : null;
-    const milestonesParity =
-      structuralMilestonesById !== null && parsed.milestones !== null
-        ? checkTableParity(
-            structuralMilestonesById,
-            parsed.milestones,
-            locale,
-            "milestones",
-            csvErrors,
-          )
-        : null;
-    const certificationsParity =
-      structuralCertificationsById !== null && parsed.certifications !== null
-        ? checkTableParity(
-            structuralCertificationsById,
-            parsed.certifications,
-            locale,
-            "certifications",
-            csvErrors,
-          )
-        : null;
+    const projectsParity = checkTableParity(
+      structuralProjectsById,
+      parsed.projects,
+      locale,
+      "projects",
+      csvErrors,
+    );
+    const activitiesParity = checkTableParity(
+      structuralActivitiesById,
+      parsed.activities,
+      locale,
+      "activities",
+      csvErrors,
+    );
+    const milestonesParity = checkTableParity(
+      structuralMilestonesById,
+      parsed.milestones,
+      locale,
+      "milestones",
+      csvErrors,
+    );
+    const certificationsParity = checkTableParity(
+      structuralCertificationsById,
+      parsed.certifications,
+      locale,
+      "certifications",
+      csvErrors,
+    );
 
     if (
       parsed.profile !== null &&
@@ -1525,37 +1519,21 @@ export function createPortfoliosFromCsv(
     const localeTables = joinableLocales.get(locale);
     if (!localeTables) continue;
 
-    for (const field of LOCALE_PROFILE_CSV_COLUMNS) {
-      requireLocalizedText(
-        `${locale}/profile`,
-        "row 1",
-        field,
-        localeTables.profile[field],
-        csvErrors,
-      );
-    }
+    requireLocalizedFields(
+      `${locale}/profile`,
+      "row 1",
+      localeTables.profile,
+      LOCALE_PROFILE_CSV_COLUMNS,
+      csvErrors,
+    );
 
     const milestones: Milestone[] = parsedMilestones.map((structural) => {
       const text = localeTables.milestones.get(structural.id)!;
-      requireLocalizedText(
+      requireLocalizedFields(
         `${locale}/milestones`,
         `row "${structural.id}"`,
-        "title",
-        text.title,
-        csvErrors,
-      );
-      requireLocalizedText(
-        `${locale}/milestones`,
-        `row "${structural.id}"`,
-        "organization",
-        text.organization,
-        csvErrors,
-      );
-      requireLocalizedText(
-        `${locale}/milestones`,
-        `row "${structural.id}"`,
-        "summary",
-        text.summary,
+        text,
+        ["title", "organization", "summary"],
         csvErrors,
       );
       return {
@@ -1568,32 +1546,11 @@ export function createPortfoliosFromCsv(
 
     const activities: Activity[] = parsedActivities.map((structural) => {
       const text = localeTables.activities.get(structural.id)!;
-      requireLocalizedText(
+      requireLocalizedFields(
         `${locale}/activities`,
         `row "${structural.id}"`,
-        "title",
-        text.title,
-        csvErrors,
-      );
-      requireLocalizedText(
-        `${locale}/activities`,
-        `row "${structural.id}"`,
-        "role",
-        text.role,
-        csvErrors,
-      );
-      requireLocalizedText(
-        `${locale}/activities`,
-        `row "${structural.id}"`,
-        "organization",
-        text.organization,
-        csvErrors,
-      );
-      requireLocalizedText(
-        `${locale}/activities`,
-        `row "${structural.id}"`,
-        "summary",
-        text.summary,
+        text,
+        ["title", "role", "organization", "summary"],
         csvErrors,
       );
 
@@ -1620,18 +1577,11 @@ export function createPortfoliosFromCsv(
 
     const projects: Project[] = parsedProjects.map((structural) => {
       const text = localeTables.projects.get(structural.id)!;
-      requireLocalizedText(
+      requireLocalizedFields(
         `${locale}/projects`,
         `row "${structural.id}"`,
-        "title",
-        text.title,
-        csvErrors,
-      );
-      requireLocalizedText(
-        `${locale}/projects`,
-        `row "${structural.id}"`,
-        "summary",
-        text.summary,
+        text,
+        ["title", "summary"],
         csvErrors,
       );
       return {
@@ -1644,25 +1594,11 @@ export function createPortfoliosFromCsv(
     const certifications: Certification[] = parsedCertifications.map(
       (structural) => {
         const text = localeTables.certifications.get(structural.id)!;
-        requireLocalizedText(
+        requireLocalizedFields(
           `${locale}/certifications`,
           `row "${structural.id}"`,
-          "title",
-          text.title,
-          csvErrors,
-        );
-        requireLocalizedText(
-          `${locale}/certifications`,
-          `row "${structural.id}"`,
-          "issuer",
-          text.issuer,
-          csvErrors,
-        );
-        requireLocalizedText(
-          `${locale}/certifications`,
-          `row "${structural.id}"`,
-          "summary",
-          text.summary,
+          text,
+          ["title", "issuer", "summary"],
           csvErrors,
         );
         return {
