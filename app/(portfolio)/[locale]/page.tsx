@@ -1,5 +1,6 @@
 import Image from "next/image";
 import { notFound } from "next/navigation";
+import { LocaleSwitcher } from "@/app/_components/locale-switcher";
 import { PortfolioSections } from "@/app/_components/portfolio-sections";
 import {
   PORTFOLIO_SECTION_KEYS,
@@ -39,6 +40,12 @@ export default async function PortfolioPage({
           openMenuLabel={copy.nav.openMenuLabel}
           closeMenuLabel={copy.nav.closeMenuLabel}
           themeToggleLabel={copy.nav.themeToggleLabel}
+          controls={
+            <LocaleSwitcher
+              locale={locale}
+              ariaLabel={copy.nav.localeSwitcherLabel}
+            />
+          }
           items={navItems}
           cta={{
             label: copy.nav.ctaLabel,

@@ -1846,4 +1846,116 @@ describe("/[locale] production Portfolio route & CSV content tables (Seam 3)", (
       }).textContent,
     ).toBe("Verify credential");
   });
+
+  test("renders concentric ES / EN Navbar switcher with aria-current, bidirectional section #hash mapping, and NEXT_LOCALE cookie persistence on activation", async () => {
+    const cookieDescriptor = Object.getOwnPropertyDescriptor(
+      Document.prototype,
+      "cookie",
+    );
+    const cookieWrites: string[] = [];
+    const cookieSpy = vi
+      .spyOn(document, "cookie", "set")
+      .mockImplementation((value: string) => {
+        cookieWrites.push(value);
+        cookieDescriptor?.set?.call(document, value);
+      });
+
+    try {
+      // 1. /es with no active hash
+      window.location.hash = "";
+      const esMount = await renderPortfolioRoute("es");
+      const esNav = screen.getByRole("navigation", {
+        name: "Navegación principal",
+      });
+      const esSwitcher = within(esNav).getByRole("group", {
+        name: "Selector de idioma",
+      });
+
+      const switcherClasses = esSwitcher.className.split(/\s+/);
+      expect(switcherClasses).toContain("rounded-[10px]");
+      expect(switcherClasses).toContain("p-0.5");
+      expect(switcherClasses).toContain("bg-surface-2");
+      expect(switcherClasses).toContain("border-border-default");
+      expect(switcherClasses.some((c) => c.startsWith("shadow-"))).toBe(false);
+
+      const esLinkOnEs = within(esSwitcher).getByRole("link", { name: "ES" });
+      const enLinkOnEs = within(esSwitcher).getByRole("link", { name: "EN" });
+      expect(esLinkOnEs.getAttribute("aria-current")).toBe("page");
+      expect(enLinkOnEs.getAttribute("aria-current")).toBeNull();
+      expect(esLinkOnEs.className.split(/\s+/)).toContain("rounded-[8px]");
+      expect(enLinkOnEs.className.split(/\s+/)).toContain("rounded-[8px]");
+      expect(esLinkOnEs.getAttribute("href")).toBe("/es");
+      expect(enLinkOnEs.getAttribute("href")).toBe("/en");
+
+      // 2. Hash mapping on /es across all four section slugs + unknown hash fallback
+      const esToEnPairs: ReadonlyArray<readonly [string, string]> = [
+        ["#proyectos", "#projects"],
+        ["#actividades", "#activities"],
+        ["#trayectoria", "#trajectory"],
+        ["#certificaciones", "#certifications"],
+      ];
+      for (const [esHash, enHash] of esToEnPairs) {
+        window.location.hash = esHash;
+        fireEvent(window, new HashChangeEvent("hashchange"));
+        expect(enLinkOnEs.getAttribute("href")).toBe(`/en${enHash}`);
+        expect(esLinkOnEs.getAttribute("href")).toBe(`/es${esHash}`);
+      }
+
+      window.location.hash = "#unknown-fragment";
+      fireEvent(window, new HashChangeEvent("hashchange"));
+      expect(enLinkOnEs.getAttribute("href")).toBe("/en");
+
+      // 3. Activation writes NEXT_LOCALE=en cookie with required attributes
+      window.location.hash = "#trayectoria";
+      fireEvent(window, new HashChangeEvent("hashchange"));
+      fireEvent.click(enLinkOnEs);
+      expect(cookieWrites).toContain(
+        "NEXT_LOCALE=en; Path=/; Max-Age=31536000; SameSite=Lax",
+      );
+      expect(document.cookie).toContain("NEXT_LOCALE=en");
+
+      esMount.unmount();
+
+      // 4. /en initialized with an active English section hash on mount
+      window.location.hash = "#certifications";
+      const enMount = await renderPortfolioRoute("en");
+      const enNav = screen.getByRole("navigation", {
+        name: "Main navigation",
+      });
+      const enSwitcher = within(enNav).getByRole("group", {
+        name: "Language switcher",
+      });
+
+      const esLinkOnEn = within(enSwitcher).getByRole("link", { name: "ES" });
+      const enLinkOnEn = within(enSwitcher).getByRole("link", { name: "EN" });
+      expect(enLinkOnEn.getAttribute("aria-current")).toBe("page");
+      expect(esLinkOnEn.getAttribute("aria-current")).toBeNull();
+      expect(esLinkOnEn.getAttribute("href")).toBe("/es#certificaciones");
+      expect(enLinkOnEn.getAttribute("href")).toBe("/en#certifications");
+
+      const enToEsPairs: ReadonlyArray<readonly [string, string]> = [
+        ["#projects", "#proyectos"],
+        ["#activities", "#actividades"],
+        ["#trajectory", "#trayectoria"],
+        ["#certifications", "#certificaciones"],
+      ];
+      for (const [enHash, esHash] of enToEsPairs) {
+        window.location.hash = enHash;
+        fireEvent(window, new HashChangeEvent("hashchange"));
+        expect(esLinkOnEn.getAttribute("href")).toBe(`/es${esHash}`);
+      }
+
+      fireEvent.click(esLinkOnEn);
+      expect(cookieWrites).toContain(
+        "NEXT_LOCALE=es; Path=/; Max-Age=31536000; SameSite=Lax",
+      );
+      expect(document.cookie).toContain("NEXT_LOCALE=es");
+
+      enMount.unmount();
+    } finally {
+      cookieSpy.mockRestore();
+      window.location.hash = "";
+      document.cookie = "NEXT_LOCALE=; Path=/; Max-Age=0; SameSite=Lax";
+    }
+  });
 });
