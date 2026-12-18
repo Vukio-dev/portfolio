@@ -1,4 +1,4 @@
-import { NextRequest, NextResponse, type ProxyConfig } from "next/server";
+import { type NextRequest, NextResponse, type ProxyConfig } from "next/server";
 import { DEFAULT_LOCALE, isLocale, type Locale } from "@/domain/locale";
 
 const LOCALE_COOKIE_NAME = "NEXT_LOCALE";
@@ -71,15 +71,13 @@ function resolveRequestLocale(request: NextRequest): Locale {
   return negotiateAcceptLanguage(request.headers.get("accept-language"));
 }
 
-export function proxy(request: NextRequest | Request): NextResponse {
-  const nextRequest =
-    "cookies" in request && request.cookies ? request : new NextRequest(request);
-  const redirectUrl = new URL(nextRequest.url);
+export function proxy(request: NextRequest): NextResponse {
+  const redirectUrl = new URL(request.url);
   if (redirectUrl.pathname !== "/") {
     return NextResponse.next();
   }
 
-  redirectUrl.pathname = `/${resolveRequestLocale(nextRequest)}`;
+  redirectUrl.pathname = `/${resolveRequestLocale(request)}`;
 
   return NextResponse.redirect(redirectUrl, {
     status: 307,

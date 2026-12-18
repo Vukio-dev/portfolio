@@ -4,36 +4,29 @@ import { describe, expect, test } from "vitest";
 import nextConfig from "@/next.config";
 import { config, proxy } from "./proxy";
 
+function expectLocaleRedirect(
+  response: Response,
+  expectedLocation: string,
+  label?: string,
+) {
+  expect(response.status, label).toBe(307);
+  expect(response.headers.get("location"), label).toBe(expectedLocation);
+  expect(response.headers.get("vary"), label).toBe("Accept-Language, Cookie");
+}
+
 describe("Root / locale negotiation proxy (HTTP Seam)", () => {
   test("redirects headerless root requests to /en with 307, Vary header, and preserves URL fragments and query params", () => {
-    for (const request of [
-      new Request("https://vukio.dev/"),
-      new NextRequest("https://vukio.dev/"),
-    ]) {
-      const response = proxy(request);
-      expect(response.status).toBe(307);
-      expect(response.headers.get("location")).toBe("https://vukio.dev/en");
-      expect(response.headers.get("vary")).toBe("Accept-Language, Cookie");
-    }
-
-    const fragmentResponse = proxy(new Request("https://vukio.dev/#projects"));
-    expect(fragmentResponse.status).toBe(307);
-    expect(fragmentResponse.headers.get("location")).toBe(
+    expectLocaleRedirect(
+      proxy(new NextRequest("https://vukio.dev/")),
+      "https://vukio.dev/en",
+    );
+    expectLocaleRedirect(
+      proxy(new NextRequest("https://vukio.dev/#projects")),
       "https://vukio.dev/en#projects",
     );
-    expect(fragmentResponse.headers.get("vary")).toBe(
-      "Accept-Language, Cookie",
-    );
-
-    const queryFragmentResponse = proxy(
-      new Request("https://vukio.dev/?ref=cv#proyectos"),
-    );
-    expect(queryFragmentResponse.status).toBe(307);
-    expect(queryFragmentResponse.headers.get("location")).toBe(
+    expectLocaleRedirect(
+      proxy(new NextRequest("https://vukio.dev/?ref=cv#proyectos")),
       "https://vukio.dev/en?ref=cv#proyectos",
-    );
-    expect(queryFragmentResponse.headers.get("vary")).toBe(
-      "Accept-Language, Cookie",
     );
   });
 
@@ -50,17 +43,14 @@ describe("Root / locale negotiation proxy (HTTP Seam)", () => {
     ];
 
     for (const acceptLanguage of spanishHeaders) {
-      const response = proxy(
-        new Request("https://vukio.dev/", {
-          headers: { "accept-language": acceptLanguage },
-        }),
-      );
-      expect(response.status, acceptLanguage).toBe(307);
-      expect(response.headers.get("location"), acceptLanguage).toBe(
+      expectLocaleRedirect(
+        proxy(
+          new NextRequest("https://vukio.dev/", {
+            headers: { "accept-language": acceptLanguage },
+          }),
+        ),
         "https://vukio.dev/es",
-      );
-      expect(response.headers.get("vary"), acceptLanguage).toBe(
-        "Accept-Language, Cookie",
+        acceptLanguage,
       );
     }
 
@@ -85,65 +75,47 @@ describe("Root / locale negotiation proxy (HTTP Seam)", () => {
     ];
 
     for (const acceptLanguage of englishFallbackHeaders) {
-      const response = proxy(
-        new Request("https://vukio.dev/", {
-          headers: { "accept-language": acceptLanguage },
-        }),
-      );
-      expect(response.status, acceptLanguage).toBe(307);
-      expect(response.headers.get("location"), acceptLanguage).toBe(
+      expectLocaleRedirect(
+        proxy(
+          new NextRequest("https://vukio.dev/", {
+            headers: { "accept-language": acceptLanguage },
+          }),
+        ),
         "https://vukio.dev/en",
-      );
-      expect(response.headers.get("vary"), acceptLanguage).toBe(
-        "Accept-Language, Cookie",
+        acceptLanguage,
       );
     }
   });
 
   test("honors valid NEXT_LOCALE cookie over Accept-Language and ignores invalid or malformed cookie values", () => {
-    const webRequestSpanishCookie = proxy(
-      new Request("https://vukio.dev/", {
-        headers: {
-          cookie: "theme=dark; NEXT_LOCALE=es; foo=bar",
-          "accept-language": "en-US,en;q=0.9",
-        },
-      }),
-    );
-    expect(webRequestSpanishCookie.status).toBe(307);
-    expect(webRequestSpanishCookie.headers.get("location")).toBe(
+    expectLocaleRedirect(
+      proxy(
+        new NextRequest("https://vukio.dev/", {
+          headers: {
+            cookie: "theme=dark; NEXT_LOCALE=es; foo=bar",
+            "accept-language": "en-US,en;q=0.9",
+          },
+        }),
+      ),
       "https://vukio.dev/es",
     );
-    expect(webRequestSpanishCookie.headers.get("vary")).toBe(
-      "Accept-Language, Cookie",
-    );
 
-    const nextRequestSpanishCookie = new NextRequest("https://vukio.dev/", {
+    const mutatedCookieRequest = new NextRequest("https://vukio.dev/", {
       headers: { "accept-language": "en-US,en;q=0.9" },
     });
-    nextRequestSpanishCookie.cookies.set("NEXT_LOCALE", "es");
-    const nextRequestResponse = proxy(nextRequestSpanishCookie);
-    expect(nextRequestResponse.status).toBe(307);
-    expect(nextRequestResponse.headers.get("location")).toBe(
-      "https://vukio.dev/es",
-    );
-    expect(nextRequestResponse.headers.get("vary")).toBe(
-      "Accept-Language, Cookie",
-    );
+    mutatedCookieRequest.cookies.set("NEXT_LOCALE", "es");
+    expectLocaleRedirect(proxy(mutatedCookieRequest), "https://vukio.dev/es");
 
-    const englishCookieOverride = proxy(
-      new Request("https://vukio.dev/", {
-        headers: {
-          cookie: "NEXT_LOCALE=en",
-          "accept-language": "es-ES,es;q=0.9",
-        },
-      }),
-    );
-    expect(englishCookieOverride.status).toBe(307);
-    expect(englishCookieOverride.headers.get("location")).toBe(
+    expectLocaleRedirect(
+      proxy(
+        new NextRequest("https://vukio.dev/", {
+          headers: {
+            cookie: "NEXT_LOCALE=en",
+            "accept-language": "es-ES,es;q=0.9",
+          },
+        }),
+      ),
       "https://vukio.dev/en",
-    );
-    expect(englishCookieOverride.headers.get("vary")).toBe(
-      "Accept-Language, Cookie",
     );
 
     const invalidCookies = [
@@ -156,30 +128,24 @@ describe("Root / locale negotiation proxy (HTTP Seam)", () => {
     ];
 
     for (const cookie of invalidCookies) {
-      const toSpanish = proxy(
-        new Request("https://vukio.dev/", {
-          headers: { cookie, "accept-language": "es-ES" },
-        }),
-      );
-      expect(toSpanish.status, cookie).toBe(307);
-      expect(toSpanish.headers.get("location"), cookie).toBe(
+      expectLocaleRedirect(
+        proxy(
+          new NextRequest("https://vukio.dev/", {
+            headers: { cookie, "accept-language": "es-ES" },
+          }),
+        ),
         "https://vukio.dev/es",
-      );
-      expect(toSpanish.headers.get("vary"), cookie).toBe(
-        "Accept-Language, Cookie",
+        cookie,
       );
 
-      const toEnglishFallback = proxy(
-        new Request("https://vukio.dev/", {
-          headers: { cookie, "accept-language": "fr-FR" },
-        }),
-      );
-      expect(toEnglishFallback.status, cookie).toBe(307);
-      expect(toEnglishFallback.headers.get("location"), cookie).toBe(
+      expectLocaleRedirect(
+        proxy(
+          new NextRequest("https://vukio.dev/", {
+            headers: { cookie, "accept-language": "fr-FR" },
+          }),
+        ),
         "https://vukio.dev/en",
-      );
-      expect(toEnglishFallback.headers.get("vary"), cookie).toBe(
-        "Accept-Language, Cookie",
+        cookie,
       );
     }
   });
@@ -220,28 +186,17 @@ describe("Root / locale negotiation proxy (HTTP Seam)", () => {
         }),
         excludedPath,
       ).toBe(false);
-    }
 
-    const directPassThroughPaths = [
-      "/es",
-      "/en",
-      "/brand",
-      "/darioMartinezKostyukCV.pdf",
-      "/activities/salmorejotech-2026.jpg",
-      "/certifications/aptis-esol-c1.pdf",
-    ];
-
-    for (const path of directPassThroughPaths) {
       const response = proxy(
-        new Request(`https://vukio.dev${path}`, {
+        new NextRequest(`https://vukio.dev${excludedPath}`, {
           headers: {
             "accept-language": "es-ES",
             cookie: "NEXT_LOCALE=es",
           },
         }),
       );
-      expect(response.status, path).toBe(200);
-      expect(response.headers.get("location"), path).toBeNull();
+      expect(response.status, excludedPath).toBe(200);
+      expect(response.headers.get("location"), excludedPath).toBeNull();
     }
   });
 });

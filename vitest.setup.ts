@@ -1,4 +1,5 @@
 import { AsyncLocalStorage } from "node:async_hooks";
+// Pull in Next.js's ambient globalThis.AsyncLocalStorage declaration for standalone typechecking.
 import type {} from "next/server";
 import { cleanup } from "@testing-library/react";
 import { afterEach, vi } from "vitest";
