@@ -25,7 +25,7 @@ export default async function PortfolioPage({
     notFound();
   }
 
-  const portfolio = loadPortfolio("es");
+  const portfolio = loadPortfolio(locale);
   const { vukio, technologies } = portfolio;
 
   return (

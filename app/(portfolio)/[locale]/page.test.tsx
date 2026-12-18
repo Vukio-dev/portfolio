@@ -11,7 +11,7 @@ import {
 import { describe, expect, test, vi } from "vitest";
 import { BRAND_SPECIMEN_PORTFOLIO } from "@/app/(brand)/brand/portfolio-fixture";
 import { PortfolioSections } from "@/app/_components/portfolio-sections";
-import { loadPortfolio } from "@/app/portfolio-data";
+import { loadPortfolio, loadPortfolios } from "@/app/portfolio-data";
 import { DEFAULT_LOCALE, SUPPORTED_LOCALES } from "@/domain/locale";
 import { createPortfolio } from "@/domain/portfolio";
 import PortfolioLocaleLayout, {
@@ -1290,5 +1290,306 @@ describe("/[locale] production Portfolio route & CSV content tables (Seam 3)", (
         .className.split(/\s+/),
     ).toContain("md:grid-cols-2");
     expect(allFeaturedScoped.queryByRole("button")).toBeNull();
+  });
+
+  test("enforces 1:1 structural parity and proper-noun policy across es and en catalogs via loadPortfolios()", () => {
+    const portfolios = loadPortfolios();
+    const { es, en } = portfolios;
+
+    expect(Object.isFrozen(portfolios)).toBe(true);
+    expect(Object.isFrozen(es)).toBe(true);
+    expect(Object.isFrozen(en)).toBe(true);
+
+    // Shared universal Technologies table
+    expect(en.technologies).toEqual(es.technologies);
+    expect(en.technologies).toHaveLength(30);
+
+    // Shared structural profile fields, localized English copy
+    expect(en.vukio).toMatchObject({
+      fullName: es.vukio.fullName,
+      alias: es.vukio.alias,
+      domain: es.vukio.domain,
+      cvUrl: es.vukio.cvUrl,
+      portraitSrc: es.vukio.portraitSrc,
+      location: "Córdoba, Spain",
+    });
+    expect(en.vukio.headline).not.toBe(es.vukio.headline);
+    expect(en.vukio.bio).not.toBe(es.vukio.bio);
+    expect(en.vukio.portraitAlt).not.toBe(es.vukio.portraitAlt);
+    expect(en.vukio.bio).toMatch(/Rust/);
+    expect(en.vukio.bio).toMatch(/K3s/);
+    expect(en.vukio.bio).toContain("University of Córdoba (UCO)");
+    expect(en.vukio.bio).toContain("Aula de Software Libre");
+    expect(en.vukio.bio).toContain("SalmorejoTech 2026");
+
+    // 1:1 counts & identical reverse-chronological ordering across all 4 collections
+    expect(es.projects).toHaveLength(5);
+    expect(en.projects).toHaveLength(5);
+    expect(en.projects.map((p) => p.id)).toEqual(es.projects.map((p) => p.id));
+    for (let i = 0; i < es.projects.length; i += 1) {
+      const esItem = es.projects[i]!;
+      const enItem = en.projects[i]!;
+      expect(enItem.status).toBe(esItem.status);
+      expect(enItem.startDate).toBe(esItem.startDate);
+      expect(enItem.endDate).toBe(esItem.endDate);
+      expect(enItem.technologyIds).toEqual(esItem.technologyIds);
+      expect(enItem.milestoneId).toBe(esItem.milestoneId);
+      expect(enItem.links).toEqual(esItem.links);
+      expect(enItem.featured).toBe(esItem.featured);
+      expect(enItem.summary).not.toBe(esItem.summary);
+    }
+    expect(en.projects.map((p) => p.title)).toEqual([
+      "K3s on RaspberryPi Homelab",
+      "V-inder",
+      "V_name_generator",
+      "Jellyload",
+      "Zing",
+    ]);
+
+    expect(es.activities).toHaveLength(24);
+    expect(en.activities).toHaveLength(24);
+    expect(en.activities.map((a) => a.id)).toEqual(
+      es.activities.map((a) => a.id),
+    );
+    const allowedEnglishRoles = new Set([
+      "Attendee",
+      "Speaker",
+      "Organizer",
+      "Organizer / Speaker",
+    ]);
+    for (let i = 0; i < es.activities.length; i += 1) {
+      const esItem = es.activities[i]!;
+      const enItem = en.activities[i]!;
+      expect(enItem.startDate).toBe(esItem.startDate);
+      expect(enItem.endDate).toBe(esItem.endDate);
+      expect(enItem.imageSrc).toBe(esItem.imageSrc);
+      expect(Boolean(enItem.imageAlt)).toBe(Boolean(enItem.imageSrc));
+      expect(enItem.url).toBe(esItem.url);
+      expect(enItem.milestoneId).toBe(esItem.milestoneId);
+      expect(enItem.technologyIds).toEqual(esItem.technologyIds);
+      expect(enItem.featured).toBe(esItem.featured);
+      expect(enItem.summary).not.toBe(esItem.summary);
+      expect(allowedEnglishRoles.has(enItem.role)).toBe(true);
+    }
+    const enActivityTitles = en.activities.map((a) => a.title);
+    for (const preservedEvent of [
+      "SalmorejoTech V",
+      "SalmorejoTech VI",
+      "SalmorejoTech VII",
+      "Córdoba Playfest",
+      "New Gaming Experience V",
+      "GitHub Dev Days",
+      "Hacktober Week 2023",
+      "Hacktober Week 2024",
+    ]) {
+      expect(enActivityTitles).toContain(preservedEvent);
+    }
+
+    expect(es.trajectory.milestones).toHaveLength(10);
+    expect(en.trajectory.milestones).toHaveLength(10);
+    expect(en.trajectory.milestones.map((m) => m.id)).toEqual(
+      es.trajectory.milestones.map((m) => m.id),
+    );
+    for (let i = 0; i < es.trajectory.milestones.length; i += 1) {
+      const esItem = es.trajectory.milestones[i]!;
+      const enItem = en.trajectory.milestones[i]!;
+      expect(enItem.category).toBe(esItem.category);
+      expect(enItem.startDate).toBe(esItem.startDate);
+      expect(enItem.endDate).toBe(esItem.endDate);
+      expect(enItem.featured).toBe(esItem.featured);
+      expect(enItem.title).not.toBe(esItem.title);
+      expect(enItem.summary).not.toBe(esItem.summary);
+    }
+    const enMilestoneText = en.trajectory.milestones
+      .map((m) => `${m.title} ${m.organization} ${m.summary}`)
+      .join(" ");
+    for (const organ of [
+      "University of Córdoba (UCO)",
+      "School of Engineering (EPSC)",
+      "Student Council of EPSC (CEEPS)",
+      "School Board",
+      "Aula de Software Libre",
+    ]) {
+      expect(enMilestoneText).toContain(organ);
+    }
+
+    expect(es.certifications).toHaveLength(1);
+    expect(en.certifications).toHaveLength(1);
+    expect(en.certifications[0]).toMatchObject({
+      id: "aptis-esol-c1",
+      title: "Aptis ESOL International — C1 Level",
+      issuer: "British Council",
+      category: "language",
+      issuedDate: "11-12-2026",
+      documentSrc: undefined,
+      credentialUrl: undefined,
+      milestoneId: undefined,
+      technologyIds: [],
+      featured: true,
+    });
+    expect(en.certifications[0]?.summary).not.toBe(
+      es.certifications[0]?.summary,
+    );
+    expect(en.certifications[0]?.summary).not.toMatch(/\b\d{8}[A-Z]\b/i);
+    expect(en.certifications[0]?.summary).not.toContain("177/200");
+  });
+
+  test("renders /en route with complete English catalog in reverse-chronological order, shared assets/URLs, and ADR 0001 link invariants", async () => {
+    const { container } = await renderPortfolioRoute("en");
+
+    // Hero
+    const heroHeader = screen
+      .getByRole("heading", { level: 1, name: "Darío Martínez Kostyuk" })
+      .closest("header")!;
+    const scopedHero = within(heroHeader);
+    expect(scopedHero.getByText("Córdoba, Spain")).toBeDefined();
+    expect(
+      scopedHero.getByText(
+        "Computer Engineering Student · Rust, Kubernetes & Linux",
+      ),
+    ).toBeDefined();
+    expect(
+      scopedHero
+        .getByRole("img", { name: /Portrait of Darío Martínez Kostyuk/i })
+        .getAttribute("src"),
+    ).toContain("dario-asl.jpg");
+    expect(
+      scopedHero
+        .getByRole("link", { name: /CV/i })
+        .getAttribute("href"),
+    ).toBe("/darioMartinezKostyukCV.pdf");
+
+    // Projects (featured + expanded all 5)
+    const projectsSection = screen.getByRole("region", { name: /Proyectos/i });
+    const projectsScoped = within(projectsSection);
+    expect(
+      projectsScoped
+        .getAllByRole("article")
+        .map(
+          (card) => within(card).getByRole("heading", { level: 3 }).textContent,
+        ),
+    ).toEqual(["K3s on RaspberryPi Homelab", "V-inder", "Zing"]);
+    expect(projectsSection.textContent).toContain(
+      "Step-by-step documentation on building my bare-metal Kubernetes (K3s) homelab",
+    );
+    fireEvent.click(projectsScoped.getByRole("button", { name: "Ver todo (5)" }));
+    expect(
+      projectsScoped
+        .getAllByRole("article")
+        .map(
+          (card) => within(card).getByRole("heading", { level: 3 }).textContent,
+        ),
+    ).toEqual([
+      "K3s on RaspberryPi Homelab",
+      "V-inder",
+      "V_name_generator",
+      "Jellyload",
+      "Zing",
+    ]);
+
+    // Activities (featured 6 + expanded all 24)
+    const activitiesSection = screen.getByRole("region", {
+      name: /Actividades, talleres y eventos/i,
+    });
+    const activitiesScoped = within(activitiesSection);
+    const featuredActivityCards = activitiesScoped.getAllByRole("article");
+    expect(
+      featuredActivityCards.map(
+        (card) => within(card).getByRole("heading", { level: 3 }).textContent,
+      ),
+    ).toEqual([
+      "Organizing SalmorejoTech VIII",
+      "Product Engineering & Agentic Architecture Course (IPAA)",
+      "GitHub Dev Days",
+      "SalmorejoTech VII",
+      "SalmorejoTech VI",
+      "SalmorejoTech V",
+    ]);
+    expect(within(featuredActivityCards[0]!).getByText("Organizer")).toBeDefined();
+    for (const card of featuredActivityCards.slice(1)) {
+      const img = within(card).getByRole("img");
+      expect(img.getAttribute("alt")).toMatch(/^Photo /);
+    }
+
+    fireEvent.click(
+      activitiesScoped.getByRole("button", { name: "Ver todo (24)" }),
+    );
+    const allActivityTitles = activitiesScoped
+      .getAllByRole("article")
+      .map(
+        (card) => within(card).getByRole("heading", { level: 3 }).textContent,
+      );
+    expect(allActivityTitles).toHaveLength(24);
+    expect(allActivityTitles).toContain("Learning GitHub");
+    expect(allActivityTitles).toContain("Visual Studio Code Workshop");
+    expect(allActivityTitles).toContain("GDB Workshop");
+    expect(allActivityTitles).toContain("Python Discord Bots Workshop");
+
+    // Milestones (featured 5 + expanded all 10)
+    const trajectorySection = screen.getByRole("region", {
+      name: /Trayectoria académica y profesional/i,
+    });
+    const trajectoryScoped = within(trajectorySection);
+    expect(
+      trajectoryScoped
+        .getAllByRole("article")
+        .map(
+          (card) => within(card).getByRole("heading", { level: 3 }).textContent,
+        ),
+    ).toEqual([
+      "Bachelor's Degree in Computer Engineering (Computing Specialization)",
+      "Standing Committee Member of the Student Council of EPSC",
+      "School Board Member at EPSC",
+      "Coordinator of SalmorejoTech VII",
+      "Secretary of Aula de Software Libre",
+    ]);
+    expect(
+      trajectoryScoped.getByText("University of Córdoba (UCO)"),
+    ).toBeDefined();
+    expect(
+      trajectoryScoped.getByText("Student Council of EPSC (CEEPS) · UCO"),
+    ).toBeDefined();
+    expect(
+      trajectoryScoped.getByText("School of Engineering (EPSC) · UCO"),
+    ).toBeDefined();
+    fireEvent.click(
+      trajectoryScoped.getByRole("button", { name: "Ver todo (10)" }),
+    );
+    expect(trajectoryScoped.getAllByRole("article")).toHaveLength(10);
+
+    // Certification
+    const certificationsSection = screen.getByRole("region", {
+      name: /Certificaciones/i,
+    });
+    const certsScoped = within(certificationsSection);
+    expect(
+      certsScoped.getByRole("heading", {
+        level: 3,
+        name: "Aptis ESOL International — C1 Level",
+      }),
+    ).toBeDefined();
+    expect(certsScoped.getByText("British Council")).toBeDefined();
+    expect(certificationsSection.textContent).toContain("CEFR C1");
+    expect(certificationsSection.textContent).not.toContain("177/200");
+
+    // Anti-skill-bar & ADR 0001 invariants across the expanded /en page
+    const mainText = screen.getByRole("main").textContent ?? "";
+    expect(mainText).not.toMatch(/[★☆⭐]/u);
+    expect(mainText).not.toMatch(
+      /\b\d+(?:\.\d+)?\s*%|\b\d+\s*\/\s*(?:5|10|100)\b/,
+    );
+    const allLinks = Array.from(container.querySelectorAll("a"));
+    expect(
+      allLinks.filter(
+        (link) => link.getAttribute("href") === "https://linktree.vukio.dev",
+      ),
+    ).toHaveLength(1);
+    for (const link of allLinks) {
+      const href = link.getAttribute("href") ?? "";
+      expect(href).not.toMatch(
+        /^mailto:|^tel:|linkedin\.com|x\.com|twitter\.com|bsky\.app/i,
+      );
+      expect(href).not.toMatch(/^https?:\/\/(www\.)?github\.com\/[^/]+\/?$/i);
+    }
   });
 });
