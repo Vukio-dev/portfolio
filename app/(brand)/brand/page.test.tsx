@@ -4,8 +4,12 @@ import { createRequire } from "node:module";
 import { renderToStaticMarkup } from "react-dom/server";
 import { fireEvent, render, screen, within } from "@testing-library/react";
 import { describe, expect, test, vi } from "vitest";
-import nextConfig from "../../next.config";
-import BrandSpecimenPage from "./page";
+import nextConfig from "@/next.config";
+import BrandLayout, {
+  ensureStatic,
+  metadata as brandLayoutMetadata,
+} from "./layout";
+import BrandSpecimenPage, { metadata as brandPageMetadata } from "./page";
 
 describe("/brand living specimen (Seam 1)", () => {
   test("presents Darío Martínez Kostyuk, his portrait photo, and the vukio.dev signature in Spanish without Linktree V-tree graphics", () => {
@@ -656,5 +660,32 @@ describe("/brand living specimen (Seam 1)", () => {
     expect(compiledCss).toContain(".hero-cube");
     expect(compiledCss).toContain(".ambient-backdrop");
     expect(compiledCss).not.toContain("font-family: Arial");
+  });
+
+  test("renders an isolated static Spanish <html lang=\"es\"> root layout sharing fonts, theme initialization, and ambient backdrop", () => {
+    expect(ensureStatic).toBe("navigation");
+    expect(brandLayoutMetadata.metadataBase?.toString()).toBe(
+      "https://vukio.dev/",
+    );
+    expect(brandPageMetadata.alternates?.canonical).toBe("/brand");
+
+    const html = renderToStaticMarkup(
+      <BrandLayout params={Promise.resolve({})}>
+        <main>Brand</main>
+      </BrandLayout>,
+    );
+    const doc = new DOMParser().parseFromString(html, "text/html");
+
+    expect(doc.documentElement.getAttribute("lang")).toBe("es");
+    expect(doc.documentElement.className).toContain("--font-red-hat-display");
+    expect(doc.documentElement.className).toContain("--font-red-hat-mono");
+
+    const themeScript = doc.head.querySelector("script");
+    expect(themeScript).not.toBeNull();
+    expect(themeScript!.innerHTML).toContain('localStorage.getItem("theme")');
+    expect(themeScript!.innerHTML).toContain(
+      "document.documentElement.dataset.theme",
+    );
+    expect(doc.body.querySelector(".ambient-backdrop")).not.toBeNull();
   });
 });

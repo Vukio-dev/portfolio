@@ -1,5 +1,6 @@
 import { existsSync, statSync } from "node:fs";
 import { join } from "node:path";
+import { renderToStaticMarkup } from "react-dom/server";
 import {
   fireEvent,
   render,
@@ -8,13 +9,83 @@ import {
   within,
 } from "@testing-library/react";
 import { describe, expect, test, vi } from "vitest";
+import { BRAND_SPECIMEN_PORTFOLIO } from "@/app/(brand)/brand/portfolio-fixture";
 import { PortfolioSections } from "@/app/_components/portfolio-sections";
+import { loadPortfolio } from "@/app/portfolio-data";
+import { DEFAULT_LOCALE, SUPPORTED_LOCALES } from "@/domain/locale";
 import { createPortfolio } from "@/domain/portfolio";
-import { BRAND_SPECIMEN_PORTFOLIO } from "./brand/portfolio-fixture";
-import Home from "./page";
-import { loadPortfolio } from "./portfolio-data";
+import PortfolioLocaleLayout, {
+  ensureStatic,
+  generateStaticParams,
+  unstable_paramMatching,
+} from "./layout";
+import PortfolioPage from "./page";
 
-describe("/ production Portfolio route & CSV content tables (Seam 3)", () => {
+async function renderPortfolioRoute(locale: string = "es") {
+  return render(
+    await PortfolioPage({
+      params: Promise.resolve({ locale }),
+      searchParams: Promise.resolve({}),
+    }),
+  );
+}
+
+describe("/[locale] production Portfolio route & CSV content tables (Seam 3)", () => {
+  test("drives static /es and /en Portfolio routes from the central Locale registry with per-locale HTML shells and 404 rejection for unsupported locales", async () => {
+    expect(SUPPORTED_LOCALES).toEqual(["es", "en"]);
+    expect(DEFAULT_LOCALE).toBe("en");
+    expect(generateStaticParams()).toEqual([{ locale: "es" }, { locale: "en" }]);
+    expect(ensureStatic).toBe("navigation");
+    expect(unstable_paramMatching).toEqual({ locale: "not-found" });
+
+    for (const locale of SUPPORTED_LOCALES) {
+      const html = renderToStaticMarkup(
+        await PortfolioLocaleLayout({
+          params: Promise.resolve({ locale }),
+          children: <main>{locale}</main>,
+        }),
+      );
+      const doc = new DOMParser().parseFromString(html, "text/html");
+
+      expect(doc.documentElement.getAttribute("lang")).toBe(locale);
+      expect(doc.documentElement.className).toContain("--font-red-hat-display");
+      expect(doc.documentElement.className).toContain("--font-red-hat-mono");
+
+      const themeScript = doc.head.querySelector("script");
+      expect(themeScript).not.toBeNull();
+      expect(themeScript!.innerHTML).toContain('localStorage.getItem("theme")');
+      expect(themeScript!.innerHTML).toContain(
+        "document.documentElement.dataset.theme",
+      );
+      expect(doc.body.querySelector(".ambient-backdrop")).not.toBeNull();
+
+      const mounted = await renderPortfolioRoute(locale);
+      expect(
+        screen.getByRole("heading", {
+          level: 1,
+          name: "Darío Martínez Kostyuk",
+        }),
+      ).toBeDefined();
+      expect(screen.getAllByRole("region")).toHaveLength(4);
+      mounted.unmount();
+    }
+
+    for (const unsupportedLocale of ["fr", "brand", "unknown"]) {
+      await expect(
+        PortfolioLocaleLayout({
+          params: Promise.resolve({ locale: unsupportedLocale }),
+          children: <main>Unsupported</main>,
+        }),
+      ).rejects.toThrow("NEXT_HTTP_ERROR_FALLBACK;404");
+
+      await expect(
+        PortfolioPage({
+          params: Promise.resolve({ locale: unsupportedLocale }),
+          searchParams: Promise.resolve({}),
+        }),
+      ).rejects.toThrow("NEXT_HTTP_ERROR_FALLBACK;404");
+    }
+  });
   test("seeds all five Spanish curriculum CSV tables without duplicating SalmorejoTech 2026 in Trajectory while keeping /brand isolated", () => {
     const portfolio = loadPortfolio();
 
@@ -220,8 +291,8 @@ describe("/ production Portfolio route & CSV content tables (Seam 3)", () => {
     expect(BRAND_SPECIMEN_PORTFOLIO.projects).toHaveLength(5);
   });
 
-  test("renders frosted sticky navigation bar with Proyectos, Actividades, and Trayectoria anchors, theme toggle, and exclusive Linktree primary-radial CTA with zero mailto:, tel:, or personal social links", () => {
-    const { container } = render(<Home />);
+  test("renders frosted sticky navigation bar with Proyectos, Actividades, and Trayectoria anchors, theme toggle, and exclusive Linktree primary-radial CTA with zero mailto:, tel:, or personal social links", async () => {
+    const { container } = await renderPortfolioRoute("es");
 
     const nav = screen.getByRole("navigation", {
       name: /Navegación principal/i,
@@ -269,8 +340,8 @@ describe("/ production Portfolio route & CSV content tables (Seam 3)", () => {
     }
   });
 
-  test("raises primary Navbar inline links and mobile/tablet menu toggle breakpoint to lg, toggles dropdown with Escape and link click, and keeps public/certifications free of aptisC1.pdf", () => {
-    render(<Home />);
+  test("raises primary Navbar inline links and mobile/tablet menu toggle breakpoint to lg, toggles dropdown with Escape and link click, and keeps public/certifications free of aptisC1.pdf", async () => {
+    await renderPortfolioRoute("es");
 
     const nav = screen.getByRole("navigation", {
       name: /Navegación principal/i,
@@ -325,8 +396,8 @@ describe("/ production Portfolio route & CSV content tables (Seam 3)", () => {
     expect(statSync(certificationsDir).isDirectory()).toBe(true);
   });
 
-  test("renders the Vukio opening hero with concentric 24px - 4px = 20px portrait frame, Spanish bio and technical interests, Córdoba, España metadata, secondary Ver CV (PDF · EN) link, and edge-faded Technologies marquee", () => {
-    const { container } = render(<Home />);
+  test("renders the Vukio opening hero with concentric 24px - 4px = 20px portrait frame, Spanish bio and technical interests, Córdoba, España metadata, secondary Ver CV (PDF · EN) link, and edge-faded Technologies marquee", async () => {
+    const { container } = await renderPortfolioRoute("es");
 
     const heading = screen.getByRole("heading", {
       level: 1,
@@ -405,7 +476,7 @@ describe("/ production Portfolio route & CSV content tables (Seam 3)", () => {
     );
   });
 
-  test("renders falling botanical cubes inside the Vukio hero header and disables them under prefers-reduced-motion: reduce", () => {
+  test("renders falling botanical cubes inside the Vukio hero header and disables them under prefers-reduced-motion: reduce", async () => {
     const originalMatchMedia = window.matchMedia;
 
     try {
@@ -420,7 +491,7 @@ describe("/ production Portfolio route & CSV content tables (Seam 3)", () => {
         dispatchEvent: vi.fn(),
       }));
 
-      const normalMount = render(<Home />);
+      const normalMount = await renderPortfolioRoute("es");
       const heroHeader = screen
         .getByRole("heading", { level: 1, name: "Darío Martínez Kostyuk" })
         .closest("header");
@@ -442,7 +513,7 @@ describe("/ production Portfolio route & CSV content tables (Seam 3)", () => {
         dispatchEvent: vi.fn(),
       }));
 
-      render(<Home />);
+      await renderPortfolioRoute("es");
       const reducedHeroHeader = screen
         .getByRole("heading", { level: 1, name: "Darío Martínez Kostyuk" })
         .closest("header");
@@ -453,8 +524,8 @@ describe("/ production Portfolio route & CSV content tables (Seam 3)", () => {
     }
   });
 
-  test("renders 01 · Proyectos (#proyectos) with flagship K3s architecture diagram, CSV Project cards in reverse chronological order, clean Spanish status labels, formatted periods, Milestone origin, Technologies, and direct repository links", () => {
-    render(<Home />);
+  test("renders 01 · Proyectos (#proyectos) with flagship K3s architecture diagram, CSV Project cards in reverse chronological order, clean Spanish status labels, formatted periods, Milestone origin, Technologies, and direct repository links", async () => {
+    await renderPortfolioRoute("es");
 
     const projectsSection = screen.getByRole("region", {
       name: /Proyectos/i,
@@ -530,8 +601,8 @@ describe("/ production Portfolio route & CSV content tables (Seam 3)", () => {
     ).toBeDefined();
   });
 
-  test("renders 02 · Actividades (#actividades) with leading editorial card for Organización del SalmorejoTech VIII and five concentric 28px - 16px = 12px photographed cards", () => {
-    render(<Home />);
+  test("renders 02 · Actividades (#actividades) with leading editorial card for Organización del SalmorejoTech VIII and five concentric 28px - 16px = 12px photographed cards", async () => {
+    await renderPortfolioRoute("es");
 
     const activitiesSection = screen.getByRole("region", {
       name: /Actividades, talleres y eventos/i,
@@ -605,8 +676,8 @@ describe("/ production Portfolio route & CSV content tables (Seam 3)", () => {
     ).toBeDefined();
   });
 
-  test("renders 01 · Proyectos, 02 · Actividades, and 03 · Trayectoria in exact landmark order below the hero without duplicating SalmorejoTech 2026 in #trayectoria", () => {
-    render(<Home />);
+  test("renders 01 · Proyectos, 02 · Actividades, and 03 · Trayectoria in exact landmark order below the hero without duplicating SalmorejoTech 2026 in #trayectoria", async () => {
+    await renderPortfolioRoute("es");
 
     const heroHeader = screen
       .getByRole("heading", { level: 1, name: "Darío Martínez Kostyuk" })

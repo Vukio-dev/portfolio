@@ -1,7 +1,6 @@
-import type { Metadata } from "next";
 import { Red_Hat_Display, Red_Hat_Mono } from "next/font/google";
 import { AmbientBackdrop } from "@/components/ui/ambient-backdrop";
-import "./globals.css";
+import "@/app/globals.css";
 
 const redHatDisplay = Red_Hat_Display({
   variable: "--font-red-hat-display",
@@ -17,36 +16,16 @@ const redHatMono = Red_Hat_Mono({
 
 const THEME_INIT_SCRIPT = `(function(){try{var t=localStorage.getItem("theme");if(t==="light"||t==="dark"){document.documentElement.dataset.theme=t;}}catch(_){}})();`;
 
-export const metadata: Metadata = {
-  metadataBase: new URL("https://vukio.dev"),
-  title: {
-    default:
-      "Darío Martínez Kostyuk (Vukio) — Ingeniería Informática, Rust, Kubernetes y Linux",
-    template: "%s | Darío Martínez Kostyuk (Vukio)",
-  },
-  description:
-    "Portfolio de Darío Martínez Kostyuk (Vukio): Rust, Kubernetes, Linux e infraestructura.",
-  alternates: {
-    canonical: "/",
-  },
-  authors: [{ name: "Darío Martínez Kostyuk", url: "https://vukio.dev" }],
-  creator: "Darío Martínez Kostyuk (Vukio)",
-  openGraph: {
-    type: "website",
-    locale: "es_ES",
-    url: "https://vukio.dev",
-    siteName: "Darío Martínez Kostyuk · vukio.dev",
-    title:
-      "Darío Martínez Kostyuk (Vukio) — Ingeniería Informática, Rust, Kubernetes y Linux",
-    description:
-      "Portfolio de Darío Martínez Kostyuk (Vukio): Rust, Kubernetes, Linux e infraestructura.",
-  },
-};
-
-export default function RootLayout({ children }: LayoutProps<"/">) {
+export function DocumentShell({
+  lang,
+  children,
+}: {
+  lang: string;
+  children: React.ReactNode;
+}) {
   return (
     <html
-      lang="es"
+      lang={lang}
       suppressHydrationWarning
       className={`${redHatDisplay.variable} ${redHatMono.variable} h-full antialiased`}
     >

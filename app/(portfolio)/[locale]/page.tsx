@@ -1,11 +1,13 @@
 import Image from "next/image";
+import { notFound } from "next/navigation";
 import { PortfolioSections } from "@/app/_components/portfolio-sections";
 import { TechnologyMarquee } from "@/app/_components/technology-marquee";
+import { loadPortfolio } from "@/app/portfolio-data";
 import { Button } from "@/components/ui/button";
 import { HeroAtmosphere } from "@/components/ui/hero-atmosphere";
 import { Navbar } from "@/components/ui/navbar";
 import { Surface, SurfaceInset } from "@/components/ui/surface";
-import { loadPortfolio } from "./portfolio-data";
+import { isLocale } from "@/domain/locale";
 
 const PORTFOLIO_NAV_ITEMS = [
   { label: "Proyectos", href: "#proyectos" },
@@ -14,7 +16,15 @@ const PORTFOLIO_NAV_ITEMS = [
   { label: "Certificaciones", href: "#certificaciones" },
 ] as const;
 
-export default function Home() {
+export default async function PortfolioPage({
+  params,
+}: PageProps<"/[locale]">) {
+  const { locale } = await params;
+
+  if (!isLocale(locale)) {
+    notFound();
+  }
+
   const portfolio = loadPortfolio();
   const { vukio, technologies } = portfolio;
 
