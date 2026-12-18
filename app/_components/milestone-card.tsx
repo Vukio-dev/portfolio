@@ -1,15 +1,7 @@
 import { Surface } from "@/components/ui/surface";
 import type { Locale } from "@/domain/locale";
-import {
-  formatPeriod,
-  type Milestone,
-  type MilestoneCategory,
-} from "@/domain/portfolio";
+import { formatPeriod, type Milestone } from "@/domain/portfolio";
 import { PORTFOLIO_UI_COPY } from "./portfolio-ui-copy";
-
-export const MILESTONE_CATEGORY_LABELS: Readonly<
-  Record<MilestoneCategory, string>
-> = PORTFOLIO_UI_COPY.es.cards.milestoneCategories;
 
 export interface MilestoneCardProps {
   readonly milestone: Milestone;

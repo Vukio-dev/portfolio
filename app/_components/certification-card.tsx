@@ -4,16 +4,11 @@ import { Surface } from "@/components/ui/surface";
 import type { Locale } from "@/domain/locale";
 import type {
   Certification,
-  CertificationCategory,
   Milestone,
   Technology,
   TechnologyId,
 } from "@/domain/portfolio";
 import { PORTFOLIO_UI_COPY } from "./portfolio-ui-copy";
-
-export const CERTIFICATION_CATEGORY_LABELS: Readonly<
-  Record<CertificationCategory, string>
-> = PORTFOLIO_UI_COPY.es.cards.certification.categories;
 
 export interface CertificationCardProps {
   readonly certification: Certification;

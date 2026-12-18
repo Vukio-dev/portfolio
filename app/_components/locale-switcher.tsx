@@ -83,14 +83,7 @@ export function LocaleSwitcher({ locale, ariaLabel }: LocaleSwitcherProps) {
             aria-current={isActive ? "page" : undefined}
             onPointerEnter={notifyHashListeners}
             onFocus={notifyHashListeners}
-            onClick={(event) => {
-              const resolvedHref = buildLocaleSwitchHref(
-                targetLocale,
-                window.location.hash,
-              );
-              if (event.currentTarget.getAttribute("href") !== resolvedHref) {
-                event.currentTarget.setAttribute("href", resolvedHref);
-              }
+            onClick={() => {
               notifyHashListeners();
               document.cookie = `NEXT_LOCALE=${targetLocale}; ${LOCALE_COOKIE_ATTRIBUTES}`;
             }}
