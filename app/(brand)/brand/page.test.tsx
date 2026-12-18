@@ -440,10 +440,10 @@ describe("/brand living specimen (Seam 1)", () => {
 
     const milestoneArticles = scoped.getAllByRole("article");
     expect(milestoneArticles.length).toBeGreaterThanOrEqual(4);
-    expect(milestoneArticles[0]?.textContent).toMatch(/10-2022\s*—\s*presente/);
-    expect(milestoneArticles[1]?.textContent).toMatch(/02-2023\s*—\s*presente/);
-    expect(milestoneArticles[2]?.textContent).toMatch(/09-2021\s*—\s*06-2025/);
-    expect(milestoneArticles[3]?.textContent).toMatch(/06-2024\s*—\s*05-2025/);
+    expect(milestoneArticles[0]?.textContent).toMatch(/oct 2022\s*—\s*presente/);
+    expect(milestoneArticles[1]?.textContent).toMatch(/feb 2023\s*—\s*presente/);
+    expect(milestoneArticles[2]?.textContent).toMatch(/sep 2021\s*—\s*jun 2025/);
+    expect(milestoneArticles[3]?.textContent).toMatch(/jun 2024\s*—\s*may 2025/);
 
     const ucoMilestone = scoped
       .getByRole("heading", { name: /Grado en Ingeniería Informática/i })
@@ -453,7 +453,7 @@ describe("/brand living specimen (Seam 1)", () => {
       within(ucoMilestone!).getByText(/Universidad de Córdoba \(UCO\)/i),
     ).toBeDefined();
     expect(
-      within(ucoMilestone!).getByText(/09-2021\s*—\s*06-2025/),
+      within(ucoMilestone!).getByText(/sep 2021\s*—\s*jun 2025/),
     ).toBeDefined();
 
     expect(scoped.getByText(/Aula de Software Libre · UCO/i)).toBeDefined();
@@ -510,7 +510,7 @@ describe("/brand living specimen (Seam 1)", () => {
     });
     expect(activityPhoto.getAttribute("src")).toContain("dario-asl.jpg");
     expect(
-      within(photographedCard!).getByText(/09-2023\s*—\s*presente/),
+      within(photographedCard!).getByText(/sep 2023\s*—\s*presente/),
     ).toBeDefined();
     expect(within(photographedCard!).getByText("Kubernetes")).toBeDefined();
     expect(
@@ -575,7 +575,9 @@ describe("/brand living specimen (Seam 1)", () => {
     expect(scoped.getByText("Certificación técnica")).toBeDefined();
     expect(scoped.getByText("Curso")).toBeDefined();
     expect(scoped.getByText("British Council")).toBeDefined();
-    expect(scoped.getByText("11-12-2026")).toBeDefined();
+    expect(scoped.getByText("11 dic 2026")).toBeDefined();
+    expect(scoped.getByText("jun 2025")).toBeDefined();
+    expect(scoped.getByText("feb 2025")).toBeDefined();
 
     // Language card omits footer and proof links
     const aptisCard = scoped

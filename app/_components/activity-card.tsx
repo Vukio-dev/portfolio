@@ -32,7 +32,11 @@ export function ActivityCard({
 }: ActivityCardProps) {
   const copy = PORTFOLIO_UI_COPY[locale].cards.activity;
   const mediaSide = index % 2 === 0 ? "left" : "right";
-  const periodLabel = formatPeriod(activity.startDate, activity.endDate);
+  const periodLabel = formatPeriod(
+    activity.startDate,
+    activity.endDate,
+    locale,
+  );
   const technologyIds = activity.technologyIds ?? [];
   const hasMedia = Boolean(activity.imageSrc) || showReserveFrame;
   const gridColsClass =

@@ -12,7 +12,11 @@ export function MilestoneCard({
   milestone,
   locale = "es",
 }: MilestoneCardProps) {
-  const periodLabel = formatPeriod(milestone.startDate, milestone.endDate);
+  const periodLabel = formatPeriod(
+    milestone.startDate,
+    milestone.endDate,
+    locale,
+  );
   const categoryLabel =
     PORTFOLIO_UI_COPY[locale].cards.milestoneCategories[milestone.category];
 

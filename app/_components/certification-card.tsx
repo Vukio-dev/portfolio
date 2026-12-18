@@ -2,11 +2,12 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Surface } from "@/components/ui/surface";
 import type { Locale } from "@/domain/locale";
-import type {
-  Certification,
-  Milestone,
-  Technology,
-  TechnologyId,
+import {
+  formatDate,
+  type Certification,
+  type Milestone,
+  type Technology,
+  type TechnologyId,
 } from "@/domain/portfolio";
 import { PORTFOLIO_UI_COPY } from "./portfolio-ui-copy";
 
@@ -41,7 +42,7 @@ export function CertificationCard({
         <div className="flex flex-wrap items-center justify-between gap-2">
           <Badge tone="mono">{copy.categories[certification.category]}</Badge>
           <span className="font-mono text-xs tabular-nums text-muted">
-            {certification.issuedDate}
+            {formatDate(certification.issuedDate, locale)}
           </span>
         </div>
 

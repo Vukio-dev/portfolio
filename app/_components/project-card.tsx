@@ -122,7 +122,7 @@ export function ProjectCard({
       <div className="flex flex-wrap items-center justify-between gap-2">
         <Badge tone={PROJECT_STATUS_TONES[project.status]}>{statusLabel}</Badge>
         <span className="font-mono text-xs tabular-nums text-muted">
-          {formatPeriod(project.startDate, project.endDate)}
+          {formatPeriod(project.startDate, project.endDate, locale)}
         </span>
       </div>
 

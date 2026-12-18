@@ -741,6 +741,12 @@ describe("/[locale] production Portfolio route & CSV content tables (Seam 3)", (
       expect(card.querySelectorAll("img")).toHaveLength(1);
     }
 
+    expect(within(cards[1]!).getByText("6 nov 2026 — presente")).toBeDefined();
+    expect(within(cards[2]!).getByText("31 oct 2026")).toBeDefined();
+    expect(within(cards[3]!).getByText("8 may 2026")).toBeDefined();
+    expect(within(cards[4]!).getByText("9 may 2025")).toBeDefined();
+    expect(within(cards[5]!).getByText("26 abr 2024")).toBeDefined();
+
     const portfolio = loadPortfolio("es");
     expect(
       scoped.getByRole("button", {
@@ -800,21 +806,21 @@ describe("/[locale] production Portfolio route & CSV content tables (Seam 3)", (
     const ucoScoped = within(cards[0]!);
     expect(ucoScoped.getByText("Formación académica")).toBeDefined();
     expect(ucoScoped.getByText("Universidad de Córdoba (UCO)")).toBeDefined();
-    expect(ucoScoped.getByText("09-2023 — presente")).toBeDefined();
+    expect(ucoScoped.getByText("sep 2023 — presente")).toBeDefined();
 
     const salmorejoViiScoped = within(cards[3]!);
     expect(salmorejoViiScoped.getByText("Comunidad")).toBeDefined();
     expect(
       salmorejoViiScoped.getByText("Aula de Software Libre · UCO"),
     ).toBeDefined();
-    expect(salmorejoViiScoped.getByText("09-2025 — 09-2026")).toBeDefined();
+    expect(salmorejoViiScoped.getByText("sep 2025 — sep 2026")).toBeDefined();
 
     const aslSecretaryScoped = within(cards[4]!);
     expect(aslSecretaryScoped.getByText("Comunidad")).toBeDefined();
     expect(
       aslSecretaryScoped.getByText("Aula de Software Libre · UCO"),
     ).toBeDefined();
-    expect(aslSecretaryScoped.getByText("09-2024 — 09-2025")).toBeDefined();
+    expect(aslSecretaryScoped.getByText("sep 2024 — sep 2025")).toBeDefined();
 
     const portfolio = loadPortfolio("es");
     expect(
@@ -864,7 +870,7 @@ describe("/[locale] production Portfolio route & CSV content tables (Seam 3)", (
     ).toBeDefined();
     expect(aptisScoped.getByText("Idioma")).toBeDefined();
     expect(aptisScoped.getByText("British Council")).toBeDefined();
-    expect(aptisScoped.getByText("11-12-2026")).toBeDefined();
+    expect(aptisScoped.getByText("11 dic 2026")).toBeDefined();
     expect(aptisCard.textContent).toContain("comprensión oral y lectora en C1");
     expect(aptisCard.textContent).not.toContain("177/200");
     expect(aptisCard.textContent).not.toMatch(/\b\d{8}[A-Z]\b/i);
@@ -1218,6 +1224,9 @@ describe("/[locale] production Portfolio route & CSV content tables (Seam 3)", (
     expect(scoped.getByText("Idioma")).toBeDefined();
     expect(scoped.getByText("Certificación técnica")).toBeDefined();
     expect(scoped.getByText("Curso")).toBeDefined();
+    expect(within(expandedCards[0]!).getByText("11 dic 2026")).toBeDefined();
+    expect(within(expandedCards[1]!).getByText("jun 2026")).toBeDefined();
+    expect(within(expandedCards[2]!).getByText("feb 2025")).toBeDefined();
 
     // Technical card with Milestone, Technologies, PDF, and verification URL
     const ckaCard = expandedCards[1]!;
@@ -1530,6 +1539,11 @@ describe("/[locale] production Portfolio route & CSV content tables (Seam 3)", (
 
     const homelabScoped = within(featuredProjectCards[0]!);
     expect(homelabScoped.getByText("Self-hosted")).toBeDefined();
+    expect(homelabScoped.getByText("2025 — present")).toBeDefined();
+    expect(
+      within(featuredProjectCards[1]!).getByText("2026 — present"),
+    ).toBeDefined();
+    expect(within(featuredProjectCards[2]!).getByText("2025")).toBeDefined();
     expect(
       homelabScoped
         .getByRole("link", {
@@ -1587,6 +1601,15 @@ describe("/[locale] production Portfolio route & CSV content tables (Seam 3)", (
     ]);
     expect(within(featuredActivityCards[0]!).getByText("Organizer")).toBeDefined();
     expect(
+      within(featuredActivityCards[0]!).getByText("2026 — present"),
+    ).toBeDefined();
+    expect(
+      within(featuredActivityCards[1]!).getByText("6 Nov 2026 — present"),
+    ).toBeDefined();
+    expect(
+      within(featuredActivityCards[3]!).getByText("8 May 2026"),
+    ).toBeDefined();
+    expect(
       within(featuredActivityCards[0]!)
         .getByRole("link", {
           name: "View activity: Organizing SalmorejoTech VIII",
@@ -1614,6 +1637,16 @@ describe("/[locale] production Portfolio route & CSV content tables (Seam 3)", (
     expect(allActivityTitles).toContain("Visual Studio Code Workshop");
     expect(allActivityTitles).toContain("GDB Workshop");
     expect(allActivityTitles).toContain("Python Discord Bots Workshop");
+    const learningGithubCard = activitiesScoped
+      .getByRole("heading", { level: 3, name: "Learning GitHub" })
+      .closest("article")!;
+    expect(within(learningGithubCard).getByText("9 Oct 2023")).toBeDefined();
+    const hacktober2023Card = activitiesScoped
+      .getByRole("heading", { level: 3, name: "Hacktober Week 2023" })
+      .closest("article")!;
+    expect(
+      within(hacktober2023Card).getByText("23 Oct 2023 — 27 Oct 2023"),
+    ).toBeDefined();
 
     // Milestones (featured 5 + expanded all 10)
     const trajectorySection = screen.getByRole("region", {
@@ -1635,6 +1668,9 @@ describe("/[locale] production Portfolio route & CSV content tables (Seam 3)", (
     ]);
     expect(trajectoryScoped.getByText("Academic education")).toBeDefined();
     expect(trajectoryScoped.getAllByText("Community").length).toBeGreaterThan(0);
+    expect(trajectoryScoped.getByText("Sep 2023 — present")).toBeDefined();
+    expect(trajectoryScoped.getByText("Sep 2025 — Sep 2026")).toBeDefined();
+    expect(trajectoryScoped.getByText("Sep 2024 — Sep 2025")).toBeDefined();
     expect(
       trajectoryScoped.getByText("University of Córdoba (UCO)"),
     ).toBeDefined();
@@ -1665,11 +1701,13 @@ describe("/[locale] production Portfolio route & CSV content tables (Seam 3)", (
     ).toBeDefined();
     expect(certsScoped.getByText("Language")).toBeDefined();
     expect(certsScoped.getByText("British Council")).toBeDefined();
+    expect(certsScoped.getByText("11 Dec 2026")).toBeDefined();
     expect(certificationsSection.textContent).toContain("CEFR C1");
     expect(certificationsSection.textContent).not.toContain("177/200");
 
     // Anti-skill-bar & ADR 0001 invariants across the expanded /en page
     const mainText = screen.getByRole("main").textContent ?? "";
+    expect(mainText).not.toMatch(/\b\d{2}-\d{2}-\d{4}\b|\b\d{2}-\d{4}\b/);
     expect(mainText).not.toMatch(/[★☆⭐]/u);
     expect(mainText).not.toMatch(
       /\b\d+(?:\.\d+)?\s*%|\b\d+\s*\/\s*(?:5|10|100)\b/,
@@ -1784,6 +1822,7 @@ describe("/[locale] production Portfolio route & CSV content tables (Seam 3)", (
       screen.getByRole("region", { name: /Personal projects/i }),
     );
     expect(projectsScoped.getByText("On Production")).toBeDefined();
+    expect(projectsScoped.getByText("2025 — present")).toBeDefined();
     expect(
       projectsScoped.getByText(
         "Origin: Bachelor's Degree in Computer Engineering · University of Córdoba (UCO)",
@@ -1808,6 +1847,7 @@ describe("/[locale] production Portfolio route & CSV content tables (Seam 3)", (
     const activitiesScoped = within(
       screen.getByRole("region", { name: /Activities, workshops & events/i }),
     );
+    expect(activitiesScoped.getByText("2025")).toBeDefined();
     expect(
       activitiesScoped.getByText(
         "Milestone: Bachelor's Degree in Computer Engineering",
@@ -1824,12 +1864,16 @@ describe("/[locale] production Portfolio route & CSV content tables (Seam 3)", (
     );
     expect(trajectoryScoped.getByText("Academic education")).toBeDefined();
     expect(trajectoryScoped.getByText("Professional experience")).toBeDefined();
+    expect(trajectoryScoped.getByText("Sep 2023 — present")).toBeDefined();
+    expect(trajectoryScoped.getByText("Jun 2024 — May 2025")).toBeDefined();
 
     const certsScoped = within(
       screen.getByRole("region", { name: /Certifications & accreditations/i }),
     );
     expect(certsScoped.getByText("Technical certification")).toBeDefined();
     expect(certsScoped.getByText("Course")).toBeDefined();
+    expect(certsScoped.getByText("Jun 2026")).toBeDefined();
+    expect(certsScoped.getByText("Feb 2025")).toBeDefined();
     expect(
       certsScoped.getByText(
         "Milestone: Bachelor's Degree in Computer Engineering",
