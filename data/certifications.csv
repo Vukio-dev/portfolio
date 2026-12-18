@@ -1,2 +1,2 @@
-id,title,issuer,category,issuedDate,summary,documentSrc,credentialUrl,milestoneId,technologyIds,featured
-aptis-esol-c1,Aptis ESOL International — Nivel C1,British Council,language,11-12-2026,"Acreditación oficial British Council Aptis Level 2 Certificate in ESOL International (MCER/CEFR C1, regulada por Ofqual). Nivel C1 global, con comprensión oral y lectora en C1 y expresión oral y escrita en B2.",,,,,true
+id,category,issuedDate,documentSrc,credentialUrl,milestoneId,technologyIds,featured
+aptis-esol-c1,language,11-12-2026,,,,,true

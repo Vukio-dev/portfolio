@@ -1,2 +1,2 @@
-fullName,alias,domain,headline,bio,location,cvUrl,portraitSrc,portraitAlt
-Darío Martínez Kostyuk,Vukio,vukio.dev,"Estudiante de Ingeniería Informática · Rust, Kubernetes y Linux","Estudiante de Ingeniería Informática en la UCO, con experiencia en Rust y en infraestructura. He desarrollado aplicaciones multiplataforma, una TUI, un clúster K3s con despliegue continuo, etc... Coordiné el SalmorejoTech 2026 y soy miembro del Aula de Software Libre de la UCO.","Córdoba, España",/darioMartinezKostyukCV.pdf,/dario-asl.jpg,Retrato de Darío Martínez Kostyuk en el Aula de Software Libre
+fullName,alias,domain,cvUrl,portraitSrc
+Darío Martínez Kostyuk,Vukio,vukio.dev,/darioMartinezKostyukCV.pdf,/dario-asl.jpg

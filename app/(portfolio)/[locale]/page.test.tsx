@@ -158,7 +158,7 @@ describe("/[locale] production Portfolio route & CSV content tables (Seam 3)", (
     ).rejects.toThrow("NEXT_HTTP_ERROR_FALLBACK;404");
   });
   test("seeds all five Spanish curriculum CSV tables without duplicating SalmorejoTech 2026 in Trajectory while keeping /brand isolated", () => {
-    const portfolio = loadPortfolio();
+    const portfolio = loadPortfolio("es");
 
     expect(Object.isFrozen(portfolio)).toBe(true);
     expect(portfolio.vukio).toMatchObject({
@@ -664,7 +664,7 @@ describe("/[locale] production Portfolio route & CSV content tables (Seam 3)", (
         .getAttribute("href"),
     ).toBe("https://github.com/Vukio-dev/zing");
 
-    const portfolio = loadPortfolio();
+    const portfolio = loadPortfolio("es");
     expect(
       scoped.getByRole("button", {
         name: `Ver todo (${portfolio.projects.length})`,
@@ -739,7 +739,7 @@ describe("/[locale] production Portfolio route & CSV content tables (Seam 3)", (
       expect(card.querySelectorAll("img")).toHaveLength(1);
     }
 
-    const portfolio = loadPortfolio();
+    const portfolio = loadPortfolio("es");
     expect(
       scoped.getByRole("button", {
         name: `Ver todo (${portfolio.activities.length})`,
@@ -814,7 +814,7 @@ describe("/[locale] production Portfolio route & CSV content tables (Seam 3)", (
     ).toBeDefined();
     expect(aslSecretaryScoped.getByText("09-2024 — 09-2025")).toBeDefined();
 
-    const portfolio = loadPortfolio();
+    const portfolio = loadPortfolio("es");
     expect(
       within(regions[0]!).getByRole("button", {
         name: `Ver todo (${portfolio.projects.length})`,
@@ -871,7 +871,7 @@ describe("/[locale] production Portfolio route & CSV content tables (Seam 3)", (
   });
 
   test("supports inline Ver todo (N) disclosure across all three sections, recomputes visible Activity alternation when a mid-sequence item expands, preserves ADR 0001 channel rules, and omits the toggle when all items are featured", async () => {
-    const base = loadPortfolio();
+    const base = loadPortfolio("es");
     const archiveResult = createPortfolio({
       vukio: base.vukio,
       technologies: base.technologies,
@@ -1115,7 +1115,7 @@ describe("/[locale] production Portfolio route & CSV content tables (Seam 3)", (
   });
 
   test("renders 04 · Certificaciones with adaptive 1-vs-2+ grid, all three Spanish category labels, optional Milestone and Technology attribution, conditional PDF/verification proof links, and featured disclosure toggling", async () => {
-    const base = loadPortfolio();
+    const base = loadPortfolio("es");
     const archiveResult = createPortfolio({
       vukio: base.vukio,
       technologies: base.technologies,
