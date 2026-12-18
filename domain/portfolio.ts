@@ -1,3 +1,5 @@
+import { SUPPORTED_LOCALES, type Locale } from "./locale";
+
 export const PROJECT_STATUSES = [
   "self-hosted",
   "open-source",
@@ -138,7 +140,7 @@ export type PortfolioValidationResult =
   | { readonly ok: true; readonly portfolio: Portfolio }
   | { readonly ok: false; readonly errors: readonly string[] };
 
-export interface PortfolioCsvInput {
+export interface LegacyPortfolioCsvInput {
   readonly profile: string;
   readonly technologies: string;
   readonly projects: string;
@@ -146,6 +148,34 @@ export interface PortfolioCsvInput {
   readonly milestones: string;
   readonly certifications: string;
 }
+
+export interface PortfolioStructuralCsvInput {
+  readonly profile: string;
+  readonly technologies: string;
+  readonly projects: string;
+  readonly activities: string;
+  readonly milestones: string;
+  readonly certifications: string;
+}
+
+export interface PortfolioLocaleCsvInput {
+  readonly profile: string;
+  readonly projects: string;
+  readonly activities: string;
+  readonly milestones: string;
+  readonly certifications: string;
+}
+
+export interface PortfolioCsvInput {
+  readonly structural: PortfolioStructuralCsvInput;
+  readonly locales: Readonly<Record<Locale, PortfolioLocaleCsvInput>>;
+}
+
+export type LocalizedPortfolios = Readonly<Record<Locale, Portfolio>>;
+
+export type LocalizedPortfoliosValidationResult =
+  | { readonly ok: true; readonly portfolios: LocalizedPortfolios }
+  | { readonly ok: false; readonly errors: readonly string[] };
 
 function deepFreeze<T extends object>(value: T): T {
   for (const nested of Object.values(value)) {
@@ -1105,7 +1135,7 @@ function sortCertificationsReverseChronologically(
 }
 
 export function createPortfolioFromCsv(
-  input: PortfolioCsvInput,
+  input: LegacyPortfolioCsvInput,
 ): PortfolioValidationResult {
   const csvErrors: string[] = [];
 
@@ -1291,4 +1321,663 @@ export function createPortfolioFromCsv(
   }
 
   return domainResult;
+}
+
+const STRUCTURAL_PROFILE_CSV_COLUMNS = [
+  "fullName",
+  "alias",
+  "domain",
+  "cvUrl",
+  "portraitSrc",
+] as const;
+
+const STRUCTURAL_PROJECTS_CSV_COLUMNS = [
+  "id",
+  "status",
+  "startDate",
+  "endDate",
+  "technologyIds",
+  "milestoneId",
+  "repositoryUrl",
+  "documentationUrl",
+  "deploymentUrl",
+  "featured",
+] as const;
+
+const STRUCTURAL_ACTIVITIES_CSV_COLUMNS = [
+  "id",
+  "startDate",
+  "endDate",
+  "imageSrc",
+  "url",
+  "milestoneId",
+  "technologyIds",
+  "featured",
+] as const;
+
+const STRUCTURAL_MILESTONES_CSV_COLUMNS = [
+  "id",
+  "category",
+  "startDate",
+  "endDate",
+  "featured",
+] as const;
+
+const STRUCTURAL_CERTIFICATIONS_CSV_COLUMNS = [
+  "id",
+  "category",
+  "issuedDate",
+  "documentSrc",
+  "credentialUrl",
+  "milestoneId",
+  "technologyIds",
+  "featured",
+] as const;
+
+const LOCALE_PROFILE_CSV_COLUMNS = [
+  "headline",
+  "bio",
+  "location",
+  "portraitAlt",
+] as const;
+
+const LOCALE_PROJECTS_CSV_COLUMNS = ["id", "title", "summary"] as const;
+
+const LOCALE_ACTIVITIES_CSV_COLUMNS = [
+  "id",
+  "title",
+  "role",
+  "organization",
+  "summary",
+  "imageAlt",
+] as const;
+
+const LOCALE_MILESTONES_CSV_COLUMNS = [
+  "id",
+  "title",
+  "organization",
+  "summary",
+] as const;
+
+const LOCALE_CERTIFICATIONS_CSV_COLUMNS = [
+  "id",
+  "title",
+  "issuer",
+  "summary",
+] as const;
+
+function indexKeyedRows<TRow extends { readonly id: string }>(
+  rows: readonly TRow[],
+  tableName: string,
+  errors: string[],
+): Map<string, TRow> {
+  const byId = new Map<string, TRow>();
+  for (let idx = 0; idx < rows.length; idx += 1) {
+    const row = rows[idx]!;
+    const id = row.id.trim();
+    if (!id) {
+      errors.push(`${tableName} CSV row ${idx + 2} requires a non-empty id.`);
+      continue;
+    }
+    if (byId.has(id)) {
+      errors.push(`${tableName} CSV contains duplicate id "${id}".`);
+      continue;
+    }
+    byId.set(id, row);
+  }
+  return byId;
+}
+
+function checkTableParity<TRow extends { readonly id: string }>(
+  structuralById: ReadonlyMap<string, unknown>,
+  localeRows: readonly TRow[],
+  locale: Locale,
+  tableName: string,
+  errors: string[],
+): { readonly byId: Map<string, TRow>; readonly complete: boolean } {
+  const qualifiedName = `${locale}/${tableName}`;
+  const localeById = indexKeyedRows(localeRows, qualifiedName, errors);
+  let complete = true;
+
+  for (const id of structuralById.keys()) {
+    if (!localeById.has(id)) {
+      errors.push(
+        `${qualifiedName} CSV is missing translation for id "${id}".`,
+      );
+      complete = false;
+    }
+  }
+
+  for (const id of localeById.keys()) {
+    if (!structuralById.has(id)) {
+      errors.push(
+        `${qualifiedName} CSV contains orphan id "${id}" not present in structural ${tableName} CSV.`,
+      );
+    }
+  }
+
+  return { byId: localeById, complete };
+}
+
+function requireLocalizedText(
+  tableName: string,
+  rowLabel: string,
+  field: string,
+  value: string,
+  errors: string[],
+): void {
+  if (!value.trim()) {
+    errors.push(`${tableName} CSV ${rowLabel} requires a non-empty ${field}.`);
+  }
+}
+
+export function createPortfoliosFromCsv(
+  input: PortfolioCsvInput,
+): LocalizedPortfoliosValidationResult {
+  const csvErrors: string[] = [];
+
+  const structuralProfileRows = parseCsvTable(
+    input.structural.profile,
+    "profile",
+    STRUCTURAL_PROFILE_CSV_COLUMNS,
+    csvErrors,
+  );
+  const technologyRows = parseCsvTable(
+    input.structural.technologies,
+    "technologies",
+    TECHNOLOGIES_CSV_COLUMNS,
+    csvErrors,
+  );
+  const structuralProjectRows = parseCsvTable(
+    input.structural.projects,
+    "projects",
+    STRUCTURAL_PROJECTS_CSV_COLUMNS,
+    csvErrors,
+  );
+  const structuralActivityRows = parseCsvTable(
+    input.structural.activities,
+    "activities",
+    STRUCTURAL_ACTIVITIES_CSV_COLUMNS,
+    csvErrors,
+  );
+  const structuralMilestoneRows = parseCsvTable(
+    input.structural.milestones,
+    "milestones",
+    STRUCTURAL_MILESTONES_CSV_COLUMNS,
+    csvErrors,
+  );
+  const structuralCertificationRows = parseCsvTable(
+    input.structural.certifications,
+    "certifications",
+    STRUCTURAL_CERTIFICATIONS_CSV_COLUMNS,
+    csvErrors,
+    true,
+  );
+
+  if (structuralProfileRows !== null && structuralProfileRows.length !== 1) {
+    csvErrors.push(
+      `profile CSV must contain exactly 1 data row (received ${structuralProfileRows.length}).`,
+    );
+  }
+
+  interface ParsedLocaleTables {
+    readonly profile:
+      | Record<(typeof LOCALE_PROFILE_CSV_COLUMNS)[number], string>[]
+      | null;
+    readonly projects:
+      | Record<(typeof LOCALE_PROJECTS_CSV_COLUMNS)[number], string>[]
+      | null;
+    readonly activities:
+      | Record<(typeof LOCALE_ACTIVITIES_CSV_COLUMNS)[number], string>[]
+      | null;
+    readonly milestones:
+      | Record<(typeof LOCALE_MILESTONES_CSV_COLUMNS)[number], string>[]
+      | null;
+    readonly certifications:
+      | Record<(typeof LOCALE_CERTIFICATIONS_CSV_COLUMNS)[number], string>[]
+      | null;
+  }
+
+  const parsedByLocale = new Map<Locale, ParsedLocaleTables>();
+
+  for (const locale of SUPPORTED_LOCALES) {
+    const localeInput = input.locales?.[locale];
+    if (!localeInput) {
+      csvErrors.push(`Missing CSV tables for locale "${locale}".`);
+      continue;
+    }
+
+    const profile = parseCsvTable(
+      localeInput.profile,
+      `${locale}/profile`,
+      LOCALE_PROFILE_CSV_COLUMNS,
+      csvErrors,
+    );
+    const projects = parseCsvTable(
+      localeInput.projects,
+      `${locale}/projects`,
+      LOCALE_PROJECTS_CSV_COLUMNS,
+      csvErrors,
+    );
+    const activities = parseCsvTable(
+      localeInput.activities,
+      `${locale}/activities`,
+      LOCALE_ACTIVITIES_CSV_COLUMNS,
+      csvErrors,
+    );
+    const milestones = parseCsvTable(
+      localeInput.milestones,
+      `${locale}/milestones`,
+      LOCALE_MILESTONES_CSV_COLUMNS,
+      csvErrors,
+    );
+    const certifications = parseCsvTable(
+      localeInput.certifications,
+      `${locale}/certifications`,
+      LOCALE_CERTIFICATIONS_CSV_COLUMNS,
+      csvErrors,
+      true,
+    );
+
+    if (profile !== null && profile.length !== 1) {
+      csvErrors.push(
+        `${locale}/profile CSV must contain exactly 1 data row (received ${profile.length}).`,
+      );
+    }
+
+    parsedByLocale.set(locale, {
+      profile,
+      projects,
+      activities,
+      milestones,
+      certifications,
+    });
+  }
+
+  const structuralProjectsById =
+    structuralProjectRows !== null
+      ? indexKeyedRows(structuralProjectRows, "projects", csvErrors)
+      : null;
+  const structuralActivitiesById =
+    structuralActivityRows !== null
+      ? indexKeyedRows(structuralActivityRows, "activities", csvErrors)
+      : null;
+  const structuralMilestonesById =
+    structuralMilestoneRows !== null
+      ? indexKeyedRows(structuralMilestoneRows, "milestones", csvErrors)
+      : null;
+  const structuralCertificationsById =
+    structuralCertificationRows !== null
+      ? indexKeyedRows(structuralCertificationRows, "certifications", csvErrors)
+      : null;
+
+  interface IndexedLocaleTables {
+    readonly profile: Record<
+      (typeof LOCALE_PROFILE_CSV_COLUMNS)[number],
+      string
+    >;
+    readonly projects: Map<
+      string,
+      Record<(typeof LOCALE_PROJECTS_CSV_COLUMNS)[number], string>
+    >;
+    readonly activities: Map<
+      string,
+      Record<(typeof LOCALE_ACTIVITIES_CSV_COLUMNS)[number], string>
+    >;
+    readonly milestones: Map<
+      string,
+      Record<(typeof LOCALE_MILESTONES_CSV_COLUMNS)[number], string>
+    >;
+    readonly certifications: Map<
+      string,
+      Record<(typeof LOCALE_CERTIFICATIONS_CSV_COLUMNS)[number], string>
+    >;
+  }
+
+  const joinableLocales = new Map<Locale, IndexedLocaleTables>();
+
+  for (const locale of SUPPORTED_LOCALES) {
+    const parsed = parsedByLocale.get(locale);
+    if (!parsed) continue;
+
+    const projectsParity =
+      structuralProjectsById !== null && parsed.projects !== null
+        ? checkTableParity(
+            structuralProjectsById,
+            parsed.projects,
+            locale,
+            "projects",
+            csvErrors,
+          )
+        : null;
+    const activitiesParity =
+      structuralActivitiesById !== null && parsed.activities !== null
+        ? checkTableParity(
+            structuralActivitiesById,
+            parsed.activities,
+            locale,
+            "activities",
+            csvErrors,
+          )
+        : null;
+    const milestonesParity =
+      structuralMilestonesById !== null && parsed.milestones !== null
+        ? checkTableParity(
+            structuralMilestonesById,
+            parsed.milestones,
+            locale,
+            "milestones",
+            csvErrors,
+          )
+        : null;
+    const certificationsParity =
+      structuralCertificationsById !== null && parsed.certifications !== null
+        ? checkTableParity(
+            structuralCertificationsById,
+            parsed.certifications,
+            locale,
+            "certifications",
+            csvErrors,
+          )
+        : null;
+
+    if (
+      parsed.profile !== null &&
+      parsed.profile.length === 1 &&
+      projectsParity !== null &&
+      projectsParity.complete &&
+      activitiesParity !== null &&
+      activitiesParity.complete &&
+      milestonesParity !== null &&
+      milestonesParity.complete &&
+      certificationsParity !== null &&
+      certificationsParity.complete
+    ) {
+      joinableLocales.set(locale, {
+        profile: parsed.profile[0]!,
+        projects: projectsParity.byId,
+        activities: activitiesParity.byId,
+        milestones: milestonesParity.byId,
+        certifications: certificationsParity.byId,
+      });
+    }
+  }
+
+  if (
+    structuralProfileRows === null ||
+    structuralProfileRows.length !== 1 ||
+    technologyRows === null ||
+    structuralProjectsById === null ||
+    structuralActivitiesById === null ||
+    structuralMilestonesById === null ||
+    structuralCertificationsById === null
+  ) {
+    return { ok: false, errors: Object.freeze(csvErrors) };
+  }
+
+  const structuralProfile = structuralProfileRows[0]!;
+  const technologies: Technology[] = technologyRows.map((row) => ({
+    id: row.id.trim(),
+    name: row.name.trim(),
+  }));
+
+  const parsedMilestones = Array.from(structuralMilestonesById.entries()).map(
+    ([id, row]) => ({
+      id,
+      category: row.category.trim() as MilestoneCategory,
+      startDate: row.startDate.trim(),
+      endDate: optionalCsvField(row.endDate.trim()),
+      featured: parseFeaturedFlag(row.featured, "Milestone", id, csvErrors),
+    }),
+  );
+
+  const parsedActivities = Array.from(structuralActivitiesById.entries()).map(
+    ([id, row]) => ({
+      id,
+      startDate: row.startDate.trim(),
+      endDate: optionalCsvField(row.endDate.trim()),
+      imageSrc: optionalCsvField(row.imageSrc),
+      url: optionalCsvField(row.url),
+      milestoneId: optionalCsvField(row.milestoneId.trim()),
+      technologyIds: parsePipeIds(
+        row.technologyIds,
+        "Activity",
+        id,
+        csvErrors,
+      ),
+      featured: parseFeaturedFlag(row.featured, "Activity", id, csvErrors),
+    }),
+  );
+
+  const parsedProjects = Array.from(structuralProjectsById.entries()).map(
+    ([id, row]) => ({
+      id,
+      status: row.status.trim() as ProjectStatus,
+      startDate: row.startDate.trim(),
+      endDate: optionalCsvField(row.endDate.trim()),
+      technologyIds: parsePipeIds(row.technologyIds, "Project", id, csvErrors),
+      milestoneId: optionalCsvField(row.milestoneId.trim()),
+      links: {
+        repositoryUrl: optionalCsvField(row.repositoryUrl),
+        documentationUrl: optionalCsvField(row.documentationUrl),
+        deploymentUrl: optionalCsvField(row.deploymentUrl),
+      },
+      featured: parseFeaturedFlag(row.featured, "Project", id, csvErrors),
+    }),
+  );
+
+  const parsedCertifications = Array.from(
+    structuralCertificationsById.entries(),
+  ).map(([id, row]) => ({
+    id,
+    category: row.category.trim() as CertificationCategory,
+    issuedDate: row.issuedDate.trim(),
+    documentSrc: optionalCsvField(row.documentSrc),
+    credentialUrl: optionalCsvField(row.credentialUrl),
+    milestoneId: optionalCsvField(row.milestoneId.trim()),
+    technologyIds: parsePipeIds(
+      row.technologyIds,
+      "Certification",
+      id,
+      csvErrors,
+    ),
+    featured: parseFeaturedFlag(row.featured, "Certification", id, csvErrors),
+  }));
+
+  const domainErrors: string[] = [];
+  const portfoliosByLocale = {} as Record<Locale, Portfolio>;
+
+  for (const locale of SUPPORTED_LOCALES) {
+    const localeTables = joinableLocales.get(locale);
+    if (!localeTables) continue;
+
+    for (const field of LOCALE_PROFILE_CSV_COLUMNS) {
+      requireLocalizedText(
+        `${locale}/profile`,
+        "row 1",
+        field,
+        localeTables.profile[field],
+        csvErrors,
+      );
+    }
+
+    const milestones: Milestone[] = parsedMilestones.map((structural) => {
+      const text = localeTables.milestones.get(structural.id)!;
+      requireLocalizedText(
+        `${locale}/milestones`,
+        `row "${structural.id}"`,
+        "title",
+        text.title,
+        csvErrors,
+      );
+      requireLocalizedText(
+        `${locale}/milestones`,
+        `row "${structural.id}"`,
+        "organization",
+        text.organization,
+        csvErrors,
+      );
+      requireLocalizedText(
+        `${locale}/milestones`,
+        `row "${structural.id}"`,
+        "summary",
+        text.summary,
+        csvErrors,
+      );
+      return {
+        ...structural,
+        title: text.title,
+        organization: text.organization,
+        summary: text.summary,
+      };
+    });
+
+    const activities: Activity[] = parsedActivities.map((structural) => {
+      const text = localeTables.activities.get(structural.id)!;
+      requireLocalizedText(
+        `${locale}/activities`,
+        `row "${structural.id}"`,
+        "title",
+        text.title,
+        csvErrors,
+      );
+      requireLocalizedText(
+        `${locale}/activities`,
+        `row "${structural.id}"`,
+        "role",
+        text.role,
+        csvErrors,
+      );
+      requireLocalizedText(
+        `${locale}/activities`,
+        `row "${structural.id}"`,
+        "organization",
+        text.organization,
+        csvErrors,
+      );
+      requireLocalizedText(
+        `${locale}/activities`,
+        `row "${structural.id}"`,
+        "summary",
+        text.summary,
+        csvErrors,
+      );
+
+      const imageAlt = optionalCsvField(text.imageAlt);
+      if (structural.imageSrc !== undefined && !text.imageAlt.trim()) {
+        csvErrors.push(
+          `${locale}/activities CSV row "${structural.id}" requires a non-empty imageAlt when activities CSV defines imageSrc.`,
+        );
+      } else if (structural.imageSrc === undefined && imageAlt !== undefined) {
+        csvErrors.push(
+          `${locale}/activities CSV row "${structural.id}" cannot define imageAlt when activities CSV omits imageSrc.`,
+        );
+      }
+
+      return {
+        ...structural,
+        title: text.title,
+        role: text.role,
+        organization: text.organization,
+        summary: text.summary,
+        imageAlt,
+      };
+    });
+
+    const projects: Project[] = parsedProjects.map((structural) => {
+      const text = localeTables.projects.get(structural.id)!;
+      requireLocalizedText(
+        `${locale}/projects`,
+        `row "${structural.id}"`,
+        "title",
+        text.title,
+        csvErrors,
+      );
+      requireLocalizedText(
+        `${locale}/projects`,
+        `row "${structural.id}"`,
+        "summary",
+        text.summary,
+        csvErrors,
+      );
+      return {
+        ...structural,
+        title: text.title,
+        summary: text.summary,
+      };
+    });
+
+    const certifications: Certification[] = parsedCertifications.map(
+      (structural) => {
+        const text = localeTables.certifications.get(structural.id)!;
+        requireLocalizedText(
+          `${locale}/certifications`,
+          `row "${structural.id}"`,
+          "title",
+          text.title,
+          csvErrors,
+        );
+        requireLocalizedText(
+          `${locale}/certifications`,
+          `row "${structural.id}"`,
+          "issuer",
+          text.issuer,
+          csvErrors,
+        );
+        requireLocalizedText(
+          `${locale}/certifications`,
+          `row "${structural.id}"`,
+          "summary",
+          text.summary,
+          csvErrors,
+        );
+        return {
+          ...structural,
+          title: text.title,
+          issuer: text.issuer,
+          summary: text.summary,
+        };
+      },
+    );
+
+    const domainResult = createPortfolio({
+      vukio: {
+        fullName: structuralProfile.fullName,
+        alias: structuralProfile.alias,
+        domain: structuralProfile.domain,
+        headline: localeTables.profile.headline,
+        bio: localeTables.profile.bio,
+        location: localeTables.profile.location,
+        cvUrl: structuralProfile.cvUrl,
+        portraitSrc: structuralProfile.portraitSrc,
+        portraitAlt: localeTables.profile.portraitAlt,
+      },
+      technologies,
+      trajectory: { milestones: sortReverseChronologically(milestones) },
+      activities: sortReverseChronologically(activities),
+      projects: sortReverseChronologically(projects),
+      certifications: sortCertificationsReverseChronologically(certifications),
+    });
+
+    if (!domainResult.ok) {
+      domainErrors.push(
+        ...domainResult.errors.map((err) => `[${locale}] ${err}`),
+      );
+      continue;
+    }
+
+    portfoliosByLocale[locale] = domainResult.portfolio;
+  }
+
+  if (csvErrors.length > 0 || domainErrors.length > 0) {
+    return {
+      ok: false,
+      errors: Object.freeze([...csvErrors, ...domainErrors]),
+    };
+  }
+
+  return {
+    ok: true,
+    portfolios: deepFreeze(portfoliosByLocale),
+  };
 }

@@ -4,8 +4,10 @@ import {
   CERTIFICATION_CATEGORIES,
   createPortfolio,
   createPortfolioFromCsv,
+  createPortfoliosFromCsv,
   formatPeriod,
   type Portfolio,
+  type PortfolioCsvInput,
 } from "./portfolio";
 
 const VALID_PORTFOLIO_INPUT: Portfolio = {
@@ -1510,6 +1512,771 @@ describe("Portfolio domain validator/constructor (Seam 2)", () => {
       expect(
         csvDuplicateTech.errors.some(
           (err) => err.includes("dup-cert") && err.includes("rust"),
+        ),
+      ).toBe(true);
+    }
+  });
+
+  test("joins structural and per-locale CSV tables into deeply frozen es and en Portfolios with shared invariants, deterministic sorting, and exact certifications column order", () => {
+    const validMultiLocaleInput: PortfolioCsvInput = {
+      structural: {
+        profile: [
+          "\uFEFFalias,fullName,domain,cvUrl,portraitSrc",
+          '"Vukio",Darío Martínez Kostyuk,vukio.dev,/darioMartinezKostyukCV.pdf,/dario-asl.jpg',
+          "",
+        ].join("\r\n"),
+        technologies: "name,id\nRust,rust\nKubernetes,kubernetes\nLinux,linux\n\n",
+        milestones: [
+          "id,category,startDate,endDate,featured",
+          "closed-older,academic,09-2021,06-2023,false",
+          "ongoing-first,academic,09-2023,ongoing,true",
+        ].join("\n"),
+        activities: [
+          "id,startDate,endDate,imageSrc,url,milestoneId,technologyIds,featured",
+          "salmorejotech-2026,2026,,,https://salmorejo.tech/2026,,,false",
+          "talleres-asl,09-2023,ongoing,/dario-asl.jpg,https://www.uco.es/aulasoftwarelibre,ongoing-first,linux|kubernetes,true",
+        ].join("\r\n"),
+        projects: [
+          "id,status,startDate,endDate,technologyIds,milestoneId,repositoryUrl,documentationUrl,deploymentUrl,featured",
+          "zing,open-source,2025,,rust,,https://github.com/Vukio-dev/zing,,,false",
+          "k3s-homelab,self-hosted,2025,ongoing,kubernetes|linux,ongoing-first,https://github.com/Vukio-dev/k3sAndRpiSetup,,,true",
+        ].join("\n"),
+        certifications: [
+          "id,category,issuedDate,documentSrc,credentialUrl,milestoneId,technologyIds,featured",
+          "k8s-cert,technical,06-2025,/certifications/cka.pdf,https://cncf.io/verify/cka,ongoing-first,kubernetes|rust,false",
+          "aptis-esol-c1,language,11-12-2026,,,,,true",
+        ].join("\n"),
+      },
+      locales: {
+        es: {
+          profile: [
+            "location,headline,bio,portraitAlt",
+            '"Córdoba, España","Ingeniería, Rust y K8s","Desarrollo en ""Rust"" multiplataforma,\r\nautoalojamiento bare-metal y cloud.",Retrato de Darío',
+          ].join("\r\n"),
+          milestones: [
+            "id,title,organization,summary",
+            'closed-older,"Etapa anterior","Universidad de Córdoba (UCO)","Resumen previo."',
+            'ongoing-first,"Grado en Ingeniería Informática","Universidad de Córdoba (UCO)","Algoritmia, sistemas y redes."',
+          ].join("\n"),
+          activities: [
+            "id,title,role,organization,summary,imageAlt",
+            'salmorejotech-2026,SalmorejoTech 2026,Coordinador general,SalmorejoTech,Coordinación integral del congreso.,',
+            'talleres-asl,Talleres de Linux,Coordinador,Aula de Software Libre,"Talleres de ""Linux"", contenedores\ny redes.",Darío en el Aula',
+          ].join("\r\n"),
+          projects: [
+            "id,title,summary",
+            "zing,Zing,TUI en Rust para hilorama.",
+            "k3s-homelab,K3s Homelab,Clúster bare-metal autoalojado.",
+          ].join("\n"),
+          certifications: [
+            "id,title,issuer,summary",
+            "k8s-cert,CKA,CNCF,Administración de clústeres.",
+            'aptis-esol-c1,"Aptis ESOL International — Nivel C1","British Council","Acreditación oficial C1."',
+          ].join("\n"),
+        },
+        en: {
+          profile: [
+            "headline,bio,location,portraitAlt",
+            '"Engineering, Rust & K8s","Cross-platform ""Rust"" apps,\r\nbare-metal self-hosting and cloud.","Córdoba, Spain",Portrait of Darío',
+          ].join("\r\n"),
+          // Intentionally reverse row order in English tables to verify deterministic structural sorting
+          milestones: [
+            "summary,id,title,organization",
+            '"Algorithms, systems, and networks.",ongoing-first,"Bachelor\'s Degree in Computer Engineering","University of Córdoba (UCO)"',
+            '"Earlier stage.",closed-older,"Earlier Stage","University of Córdoba (UCO)"',
+          ].join("\n"),
+          activities: [
+            "id,title,role,organization,summary,imageAlt",
+            'talleres-asl,Linux Workshops,Coordinator,Aula de Software Libre,"Workshops on ""Linux"", containers\nand networking.",Darío at Aula de Software Libre',
+            "salmorejotech-2026,SalmorejoTech 2026,General Coordinator,SalmorejoTech,End-to-end conference coordination.,",
+          ].join("\r\n"),
+          projects: [
+            "id,summary,title",
+            "k3s-homelab,Self-hosted bare-metal cluster.,K3s Homelab",
+            "zing,Rust TUI for string art.,Zing",
+          ].join("\n"),
+          certifications: [
+            "id,title,issuer,summary",
+            'aptis-esol-c1,"Aptis ESOL International — C1 Level","British Council","Official C1 accreditation."',
+            "k8s-cert,CKA,CNCF,Cluster administration.",
+          ].join("\n"),
+        },
+      },
+    };
+
+    const result = createPortfoliosFromCsv(validMultiLocaleInput);
+    expect(result.ok).toBe(true);
+    if (!result.ok) return;
+
+    expect(Object.isFrozen(result.portfolios)).toBe(true);
+    expect(Object.isFrozen(result.portfolios.es)).toBe(true);
+    expect(Object.isFrozen(result.portfolios.en)).toBe(true);
+
+    expect(result.portfolios.es.vukio).toEqual({
+      fullName: "Darío Martínez Kostyuk",
+      alias: "Vukio",
+      domain: "vukio.dev",
+      headline: "Ingeniería, Rust y K8s",
+      bio: 'Desarrollo en "Rust" multiplataforma,\r\nautoalojamiento bare-metal y cloud.',
+      location: "Córdoba, España",
+      cvUrl: "/darioMartinezKostyukCV.pdf",
+      portraitSrc: "/dario-asl.jpg",
+      portraitAlt: "Retrato de Darío",
+    });
+    expect(result.portfolios.en.vukio).toEqual({
+      fullName: "Darío Martínez Kostyuk",
+      alias: "Vukio",
+      domain: "vukio.dev",
+      headline: "Engineering, Rust & K8s",
+      bio: 'Cross-platform "Rust" apps,\r\nbare-metal self-hosting and cloud.',
+      location: "Córdoba, Spain",
+      cvUrl: "/darioMartinezKostyukCV.pdf",
+      portraitSrc: "/dario-asl.jpg",
+      portraitAlt: "Portrait of Darío",
+    });
+
+    expect(result.portfolios.es.technologies).toEqual(
+      result.portfolios.en.technologies,
+    );
+    expect(result.portfolios.es.trajectory.milestones.map((m) => m.id)).toEqual([
+      "ongoing-first",
+      "closed-older",
+    ]);
+    expect(result.portfolios.en.trajectory.milestones.map((m) => m.id)).toEqual([
+      "ongoing-first",
+      "closed-older",
+    ]);
+    expect(result.portfolios.es.activities.map((a) => a.id)).toEqual([
+      "talleres-asl",
+      "salmorejotech-2026",
+    ]);
+    expect(result.portfolios.en.activities.map((a) => a.id)).toEqual([
+      "talleres-asl",
+      "salmorejotech-2026",
+    ]);
+    expect(result.portfolios.es.projects.map((p) => p.id)).toEqual([
+      "k3s-homelab",
+      "zing",
+    ]);
+    expect(result.portfolios.en.projects.map((p) => p.id)).toEqual([
+      "k3s-homelab",
+      "zing",
+    ]);
+    expect(result.portfolios.es.certifications.map((c) => c.id)).toEqual([
+      "aptis-esol-c1",
+      "k8s-cert",
+    ]);
+    expect(result.portfolios.en.certifications.map((c) => c.id)).toEqual([
+      "aptis-esol-c1",
+      "k8s-cert",
+    ]);
+
+    expect(result.portfolios.en.activities[0]).toMatchObject({
+      id: "talleres-asl",
+      title: "Linux Workshops",
+      imageSrc: "/dario-asl.jpg",
+      imageAlt: "Darío at Aula de Software Libre",
+      technologyIds: ["linux", "kubernetes"],
+      milestoneId: "ongoing-first",
+      featured: true,
+    });
+    expect(result.portfolios.en.activities[1]?.imageSrc).toBeUndefined();
+    expect(result.portfolios.en.activities[1]?.imageAlt).toBeUndefined();
+
+    // Exact column order enforced on both structural certifications and per-locale certifications
+    const reorderedStructuralCerts = createPortfoliosFromCsv({
+      ...validMultiLocaleInput,
+      structural: {
+        ...validMultiLocaleInput.structural,
+        certifications: [
+          "category,id,issuedDate,documentSrc,credentialUrl,milestoneId,technologyIds,featured",
+          "language,aptis-esol-c1,11-12-2026,,,,,true",
+        ].join("\n"),
+      },
+    });
+    expect(reorderedStructuralCerts.ok).toBe(false);
+    if (!reorderedStructuralCerts.ok) {
+      expect(
+        reorderedStructuralCerts.errors.some(
+          (err) => err.includes("certifications") && err.includes("order"),
+        ),
+      ).toBe(true);
+    }
+
+    const reorderedLocaleCerts = createPortfoliosFromCsv({
+      ...validMultiLocaleInput,
+      locales: {
+        ...validMultiLocaleInput.locales,
+        en: {
+          ...validMultiLocaleInput.locales.en,
+          certifications: [
+            "title,id,issuer,summary",
+            '"Aptis ESOL International — C1 Level",aptis-esol-c1,"British Council","Official C1 accreditation."',
+            "CKA,k8s-cert,CNCF,Cluster administration.",
+          ].join("\n"),
+        },
+      },
+    });
+    expect(reorderedLocaleCerts.ok).toBe(false);
+    if (!reorderedLocaleCerts.ok) {
+      expect(
+        reorderedLocaleCerts.errors.some(
+          (err) => err.includes("en/certifications") && err.includes("order"),
+        ),
+      ).toBe(true);
+    }
+  });
+
+  test("rejects 1:1 parity failures (missing translations, orphan IDs, duplicate IDs, non-singleton profile rows) and malformed multi-locale CSV inputs with explicit locale- and table-scoped errors", () => {
+    const validBase: PortfolioCsvInput = {
+      structural: {
+        profile: [
+          "fullName,alias,domain,cvUrl,portraitSrc",
+          "Darío Martínez Kostyuk,Vukio,vukio.dev,/darioMartinezKostyukCV.pdf,/dario-asl.jpg",
+        ].join("\n"),
+        technologies: "id,name\nrust,Rust\nlinux,Linux\n",
+        milestones: [
+          "id,category,startDate,endDate,featured",
+          "uco,academic,09-2023,ongoing,true",
+        ].join("\n"),
+        activities: [
+          "id,startDate,endDate,imageSrc,url,milestoneId,technologyIds,featured",
+          "talleres-asl,09-2023,ongoing,/dario-asl.jpg,https://www.uco.es/aulasoftwarelibre,uco,linux,true",
+          "salmorejo-2026,2026,,,https://salmorejo.tech/2026,,,false",
+        ].join("\n"),
+        projects: [
+          "id,status,startDate,endDate,technologyIds,milestoneId,repositoryUrl,documentationUrl,deploymentUrl,featured",
+          "zing,open-source,2025,,rust,,https://github.com/Vukio-dev/zing,,,true",
+        ].join("\n"),
+        certifications: [
+          "id,category,issuedDate,documentSrc,credentialUrl,milestoneId,technologyIds,featured",
+          "aptis-esol-c1,language,11-12-2026,,,,,true",
+        ].join("\n"),
+      },
+      locales: {
+        es: {
+          profile: [
+            "headline,bio,location,portraitAlt",
+            "Titular,Biografía.,Córdoba,/dario-asl.jpg alt",
+          ].join("\n"),
+          milestones: [
+            "id,title,organization,summary",
+            "uco,Grado,UCO,Resumen.",
+          ].join("\n"),
+          activities: [
+            "id,title,role,organization,summary,imageAlt",
+            "talleres-asl,Talleres,Coordinador,ASL,Resumen.,Foto ASL",
+            "salmorejo-2026,SalmorejoTech,Organizador,ASL,Resumen.,",
+          ].join("\n"),
+          projects: ["id,title,summary", "zing,Zing,TUI en Rust."].join("\n"),
+          certifications: [
+            "id,title,issuer,summary",
+            "aptis-esol-c1,Aptis C1,British Council,Resumen.",
+          ].join("\n"),
+        },
+        en: {
+          profile: [
+            "headline,bio,location,portraitAlt",
+            "Headline,Biography.,Córdoba,Portrait alt",
+          ].join("\n"),
+          milestones: [
+            "id,title,organization,summary",
+            "uco,Degree,UCO,Summary.",
+          ].join("\n"),
+          activities: [
+            "id,title,role,organization,summary,imageAlt",
+            "talleres-asl,Workshops,Coordinator,ASL,Summary.,ASL photo",
+            "salmorejo-2026,SalmorejoTech,Organizer,ASL,Summary.,",
+          ].join("\n"),
+          projects: ["id,title,summary", "zing,Zing,Rust TUI."].join("\n"),
+          certifications: [
+            "id,title,issuer,summary",
+            "aptis-esol-c1,Aptis C1,British Council,Summary.",
+          ].join("\n"),
+        },
+      },
+    };
+
+    expect(createPortfoliosFromCsv(validBase).ok).toBe(true);
+
+    // Missing id translation across projects, activities, milestones, certifications
+    const missingProject = createPortfoliosFromCsv({
+      ...validBase,
+      locales: {
+        ...validBase.locales,
+        en: { ...validBase.locales.en, projects: "id,title,summary\n" },
+      },
+    });
+    expect(missingProject.ok).toBe(false);
+    if (!missingProject.ok) {
+      expect(
+        missingProject.errors.some(
+          (err) => err.includes("en/projects") && err.includes("zing"),
+        ),
+      ).toBe(true);
+    }
+
+    const missingActivity = createPortfoliosFromCsv({
+      ...validBase,
+      locales: {
+        ...validBase.locales,
+        es: {
+          ...validBase.locales.es,
+          activities: [
+            "id,title,role,organization,summary,imageAlt",
+            "talleres-asl,Talleres,Coordinador,ASL,Resumen.,Foto ASL",
+          ].join("\n"),
+        },
+      },
+    });
+    expect(missingActivity.ok).toBe(false);
+    if (!missingActivity.ok) {
+      expect(
+        missingActivity.errors.some(
+          (err) =>
+            err.includes("es/activities") && err.includes("salmorejo-2026"),
+        ),
+      ).toBe(true);
+    }
+
+    const missingMilestone = createPortfoliosFromCsv({
+      ...validBase,
+      locales: {
+        ...validBase.locales,
+        en: {
+          ...validBase.locales.en,
+          milestones: "id,title,organization,summary\n",
+        },
+      },
+    });
+    expect(missingMilestone.ok).toBe(false);
+    if (!missingMilestone.ok) {
+      expect(
+        missingMilestone.errors.some(
+          (err) => err.includes("en/milestones") && err.includes("uco"),
+        ),
+      ).toBe(true);
+    }
+
+    const missingCertification = createPortfoliosFromCsv({
+      ...validBase,
+      locales: {
+        ...validBase.locales,
+        en: {
+          ...validBase.locales.en,
+          certifications: "id,title,issuer,summary\n",
+        },
+      },
+    });
+    expect(missingCertification.ok).toBe(false);
+    if (!missingCertification.ok) {
+      expect(
+        missingCertification.errors.some(
+          (err) =>
+            err.includes("en/certifications") && err.includes("aptis-esol-c1"),
+        ),
+      ).toBe(true);
+    }
+
+    // Orphan id row in locale table
+    const orphanActivity = createPortfoliosFromCsv({
+      ...validBase,
+      locales: {
+        ...validBase.locales,
+        en: {
+          ...validBase.locales.en,
+          activities: [
+            validBase.locales.en.activities,
+            "ghost-event,Ghost Event,Attendee,ASL,Orphan row.,",
+          ].join("\n"),
+        },
+      },
+    });
+    expect(orphanActivity.ok).toBe(false);
+    if (!orphanActivity.ok) {
+      expect(
+        orphanActivity.errors.some(
+          (err) =>
+            err.includes("en/activities") &&
+            err.includes("orphan") &&
+            err.includes("ghost-event"),
+        ),
+      ).toBe(true);
+    }
+
+    // Duplicate id row in locale table and structural table
+    const duplicateLocaleProject = createPortfoliosFromCsv({
+      ...validBase,
+      locales: {
+        ...validBase.locales,
+        en: {
+          ...validBase.locales.en,
+          projects: [
+            "id,title,summary",
+            "zing,Zing,First summary.",
+            "zing,Zing,Duplicate summary.",
+          ].join("\n"),
+        },
+      },
+    });
+    expect(duplicateLocaleProject.ok).toBe(false);
+    if (!duplicateLocaleProject.ok) {
+      expect(
+        duplicateLocaleProject.errors.some(
+          (err) =>
+            err.includes("en/projects") &&
+            err.includes("duplicate") &&
+            err.includes("zing"),
+        ),
+      ).toBe(true);
+    }
+
+    const duplicateStructuralProject = createPortfoliosFromCsv({
+      ...validBase,
+      structural: {
+        ...validBase.structural,
+        projects: [
+          "id,status,startDate,endDate,technologyIds,milestoneId,repositoryUrl,documentationUrl,deploymentUrl,featured",
+          "zing,open-source,2025,,rust,,https://github.com/Vukio-dev/zing,,,true",
+          "zing,open-source,2026,,rust,,https://github.com/Vukio-dev/zing,,,false",
+        ].join("\n"),
+      },
+    });
+    expect(duplicateStructuralProject.ok).toBe(false);
+    if (!duplicateStructuralProject.ok) {
+      expect(
+        duplicateStructuralProject.errors.some(
+          (err) =>
+            err.includes("projects") &&
+            err.includes("duplicate") &&
+            err.includes("zing"),
+        ),
+      ).toBe(true);
+    }
+
+    // Non-singleton structural profile and per-locale profile
+    for (const badProfile of [
+      "fullName,alias,domain,cvUrl,portraitSrc\n",
+      [
+        "fullName,alias,domain,cvUrl,portraitSrc",
+        "Darío,Vukio,vukio.dev,/cv.pdf,/p.jpg",
+        "Otro,Otro,otro.dev,/cv.pdf,/p.jpg",
+      ].join("\n"),
+    ]) {
+      const res = createPortfoliosFromCsv({
+        ...validBase,
+        structural: { ...validBase.structural, profile: badProfile },
+      });
+      expect(res.ok).toBe(false);
+      if (!res.ok) {
+        expect(res.errors.some((err) => err.includes("profile"))).toBe(true);
+      }
+    }
+
+    for (const badLocaleProfile of [
+      "headline,bio,location,portraitAlt\n",
+      [
+        "headline,bio,location,portraitAlt",
+        "Headline 1,Bio 1.,Córdoba,Alt 1",
+        "Headline 2,Bio 2.,Córdoba,Alt 2",
+      ].join("\n"),
+    ]) {
+      const res = createPortfoliosFromCsv({
+        ...validBase,
+        locales: {
+          ...validBase.locales,
+          en: { ...validBase.locales.en, profile: badLocaleProfile },
+        },
+      });
+      expect(res.ok).toBe(false);
+      if (!res.ok) {
+        expect(res.errors.some((err) => err.includes("en/profile"))).toBe(true);
+      }
+    }
+
+    // Wrong headers, malformed RFC 4180 quotes, non-strict featured, empty pipe segments, invalid issuedDate, duplicate cert techIds, Linktree URL
+    const wrongLocaleHeader = createPortfoliosFromCsv({
+      ...validBase,
+      locales: {
+        ...validBase.locales,
+        en: {
+          ...validBase.locales.en,
+          projects: "id,name,summary\nzing,Zing,Summary.\n",
+        },
+      },
+    });
+    expect(wrongLocaleHeader.ok).toBe(false);
+    if (!wrongLocaleHeader.ok) {
+      expect(
+        wrongLocaleHeader.errors.some((err) => err.includes("en/projects")),
+      ).toBe(true);
+    }
+
+    for (const badTechCsv of [
+      "   \n",
+      "id,label\nrust,Rust\n",
+      "id,id\nrust,Rust\n",
+      'id,name\nrust,"Rust\n',
+      'id,name\nrust,Ru"st\n',
+      'id,name\nrust,"Rust"extra\n',
+      "id,name\nrust,Rust,extra\n",
+    ]) {
+      expect(
+        createPortfoliosFromCsv({
+          ...validBase,
+          structural: { ...validBase.structural, technologies: badTechCsv },
+        }).ok,
+      ).toBe(false);
+    }
+
+    for (const badFeatured of ["TRUE", "False", "1", "0", "yes", ""]) {
+      expect(
+        createPortfoliosFromCsv({
+          ...validBase,
+          structural: {
+            ...validBase.structural,
+            projects: [
+              "id,status,startDate,endDate,technologyIds,milestoneId,repositoryUrl,documentationUrl,deploymentUrl,featured",
+              `zing,open-source,2025,,rust,,https://github.com/Vukio-dev/zing,,,${badFeatured}`,
+            ].join("\n"),
+          },
+        }).ok,
+      ).toBe(false);
+    }
+
+    for (const badPipe of ["rust|", "|rust", "rust||rust"]) {
+      expect(
+        createPortfoliosFromCsv({
+          ...validBase,
+          structural: {
+            ...validBase.structural,
+            projects: [
+              "id,status,startDate,endDate,technologyIds,milestoneId,repositoryUrl,documentationUrl,deploymentUrl,featured",
+              `zing,open-source,2025,,${badPipe},,https://github.com/Vukio-dev/zing,,,true`,
+            ].join("\n"),
+          },
+        }).ok,
+      ).toBe(false);
+    }
+
+    const badCertDomain = createPortfoliosFromCsv({
+      ...validBase,
+      structural: {
+        ...validBase.structural,
+        certifications: [
+          "id,category,issuedDate,documentSrc,credentialUrl,milestoneId,technologyIds,featured",
+          "aptis-esol-c1,language,ongoing,/certifications/c1.pdf,https://linktree.vukio.dev/c1,uco,rust|rust,true",
+        ].join("\n"),
+      },
+    });
+    expect(badCertDomain.ok).toBe(false);
+    if (!badCertDomain.ok) {
+      expect(
+        badCertDomain.errors.some(
+          (err) => err.includes("aptis-esol-c1") && err.includes("issuedDate"),
+        ),
+      ).toBe(true);
+      expect(
+        badCertDomain.errors.some((err) => err.includes("linktree.vukio.dev")),
+      ).toBe(true);
+      expect(
+        badCertDomain.errors.some(
+          (err) => err.includes("aptis-esol-c1") && err.includes("rust"),
+        ),
+      ).toBe(true);
+    }
+  });
+
+  test("rejects blank required localized strings and per-locale imageSrc/imageAlt mismatches with explicit locale- and table-scoped errors", () => {
+    const validBase: PortfolioCsvInput = {
+      structural: {
+        profile: [
+          "fullName,alias,domain,cvUrl,portraitSrc",
+          "Darío Martínez Kostyuk,Vukio,vukio.dev,/darioMartinezKostyukCV.pdf,/dario-asl.jpg",
+        ].join("\n"),
+        technologies: "id,name\nrust,Rust\nlinux,Linux\n",
+        milestones: [
+          "id,category,startDate,endDate,featured",
+          "uco,academic,09-2023,ongoing,true",
+        ].join("\n"),
+        activities: [
+          "id,startDate,endDate,imageSrc,url,milestoneId,technologyIds,featured",
+          "talleres-asl,09-2023,ongoing,/dario-asl.jpg,https://www.uco.es/aulasoftwarelibre,uco,linux,true",
+          "salmorejo-2026,2026,,,https://salmorejo.tech/2026,,,false",
+        ].join("\n"),
+        projects: [
+          "id,status,startDate,endDate,technologyIds,milestoneId,repositoryUrl,documentationUrl,deploymentUrl,featured",
+          "zing,open-source,2025,,rust,,https://github.com/Vukio-dev/zing,,,true",
+        ].join("\n"),
+        certifications: [
+          "id,category,issuedDate,documentSrc,credentialUrl,milestoneId,technologyIds,featured",
+          "aptis-esol-c1,language,11-12-2026,,,,,true",
+        ].join("\n"),
+      },
+      locales: {
+        es: {
+          profile: [
+            "headline,bio,location,portraitAlt",
+            "Titular,Biografía.,Córdoba,Retrato",
+          ].join("\n"),
+          milestones: [
+            "id,title,organization,summary",
+            "uco,Grado,UCO,Resumen.",
+          ].join("\n"),
+          activities: [
+            "id,title,role,organization,summary,imageAlt",
+            "talleres-asl,Talleres,Coordinador,ASL,Resumen.,Foto ASL",
+            "salmorejo-2026,SalmorejoTech,Organizador,ASL,Resumen.,",
+          ].join("\n"),
+          projects: ["id,title,summary", "zing,Zing,TUI en Rust."].join("\n"),
+          certifications: [
+            "id,title,issuer,summary",
+            "aptis-esol-c1,Aptis C1,British Council,Resumen.",
+          ].join("\n"),
+        },
+        en: {
+          profile: [
+            "headline,bio,location,portraitAlt",
+            "Headline,Biography.,Córdoba,Portrait",
+          ].join("\n"),
+          milestones: [
+            "id,title,organization,summary",
+            "uco,Degree,UCO,Summary.",
+          ].join("\n"),
+          activities: [
+            "id,title,role,organization,summary,imageAlt",
+            "talleres-asl,Workshops,Coordinator,ASL,Summary.,ASL photo",
+            "salmorejo-2026,SalmorejoTech,Organizer,ASL,Summary.,",
+          ].join("\n"),
+          projects: ["id,title,summary", "zing,Zing,Rust TUI."].join("\n"),
+          certifications: [
+            "id,title,issuer,summary",
+            "aptis-esol-c1,Aptis C1,British Council,Summary.",
+          ].join("\n"),
+        },
+      },
+    };
+
+    // Blank localized strings in en across all 5 localized tables while es stays valid
+    const blankCases: Array<{
+      readonly table: keyof PortfolioCsvInput["locales"]["en"];
+      readonly csv: string;
+      readonly expectedScope: string;
+      readonly expectedToken: string;
+    }> = [
+      {
+        table: "profile",
+        csv: "headline,bio,location,portraitAlt\n   ,Biography.,Córdoba,Portrait\n",
+        expectedScope: "en/profile",
+        expectedToken: "headline",
+      },
+      {
+        table: "projects",
+        csv: "id,title,summary\nzing,Zing,   \n",
+        expectedScope: "en/projects",
+        expectedToken: "zing",
+      },
+      {
+        table: "activities",
+        csv: [
+          "id,title,role,organization,summary,imageAlt",
+          "talleres-asl,Workshops,   ,ASL,Summary.,ASL photo",
+          "salmorejo-2026,SalmorejoTech,Organizer,ASL,Summary.,",
+        ].join("\n"),
+        expectedScope: "en/activities",
+        expectedToken: "talleres-asl",
+      },
+      {
+        table: "milestones",
+        csv: "id,title,organization,summary\nuco,Degree,   ,Summary.\n",
+        expectedScope: "en/milestones",
+        expectedToken: "uco",
+      },
+      {
+        table: "certifications",
+        csv: "id,title,issuer,summary\naptis-esol-c1,Aptis C1,British Council,   \n",
+        expectedScope: "en/certifications",
+        expectedToken: "aptis-esol-c1",
+      },
+    ];
+
+    for (const testCase of blankCases) {
+      const result = createPortfoliosFromCsv({
+        ...validBase,
+        locales: {
+          ...validBase.locales,
+          en: {
+            ...validBase.locales.en,
+            [testCase.table]: testCase.csv,
+          },
+        },
+      });
+      expect(result.ok, `expected rejection for ${testCase.expectedScope}`).toBe(
+        false,
+      );
+      if (!result.ok) {
+        expect(
+          result.errors.some(
+            (err) =>
+              err.includes(testCase.expectedScope) &&
+              err.includes(testCase.expectedToken),
+          ),
+        ).toBe(true);
+      }
+    }
+
+    // Per-locale imageSrc / imageAlt mismatch: missing or blank imageAlt in en while es is valid
+    for (const missingAlt of ["", "   "]) {
+      const result = createPortfoliosFromCsv({
+        ...validBase,
+        locales: {
+          ...validBase.locales,
+          en: {
+            ...validBase.locales.en,
+            activities: [
+              "id,title,role,organization,summary,imageAlt",
+              `talleres-asl,Workshops,Coordinator,ASL,Summary.,${missingAlt}`,
+              "salmorejo-2026,SalmorejoTech,Organizer,ASL,Summary.,",
+            ].join("\n"),
+          },
+        },
+      });
+      expect(result.ok).toBe(false);
+      if (!result.ok) {
+        expect(
+          result.errors.some(
+            (err) =>
+              err.includes("en/activities") &&
+              err.includes("talleres-asl") &&
+              err.includes("imageAlt"),
+          ),
+        ).toBe(true);
+      }
+    }
+
+    // Per-locale imageSrc / imageAlt mismatch: imageAlt defined in en when structural imageSrc is empty
+    const unexpectedAlt = createPortfoliosFromCsv({
+      ...validBase,
+      locales: {
+        ...validBase.locales,
+        en: {
+          ...validBase.locales.en,
+          activities: [
+            "id,title,role,organization,summary,imageAlt",
+            "talleres-asl,Workshops,Coordinator,ASL,Summary.,ASL photo",
+            "salmorejo-2026,SalmorejoTech,Organizer,ASL,Summary.,Unexpected alt without imageSrc",
+          ].join("\n"),
+        },
+      },
+    });
+    expect(unexpectedAlt.ok).toBe(false);
+    if (!unexpectedAlt.ok) {
+      expect(
+        unexpectedAlt.errors.some(
+          (err) =>
+            err.includes("en/activities") &&
+            err.includes("salmorejo-2026") &&
+            err.includes("imageAlt"),
         ),
       ).toBe(true);
     }
